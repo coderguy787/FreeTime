@@ -25,11 +25,9 @@ client.
 
 ### What changed in v1.3
 
-Version 1.2 was the first public release. v1.3 focuses on stability and safety:
+Version 1.2 was the first public release. v1.3 focuses on adding calls, a better UI and more stability:
 
 - Cleaner open source layout, with secrets and local data removed from the tree.
-- Example configuration files (`.env.example`, Firebase and Google services
-  templates) so a new deployment can be set up without leaking private keys.
 - Refreshed Android and Linux clients, shipped as `FreeTimeAPP1.3.apk`,
   `FreeTime1.3.AppImage` and `FreeTime1.3.exe`.
 - Tighter handling of account data and group invites.
