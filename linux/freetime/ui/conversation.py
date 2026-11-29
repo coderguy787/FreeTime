@@ -1321,10 +1321,23 @@ class ConversationPanel(tk.Frame):
     @staticmethod
     def _video_thumbnail(media_id: str, video_path: str) -> str:
         """Best-effort still frame for a video card; never a hard dependency."""
+        thumb = media_files.cache_path(media_id, "video_preview.png")
+        if os.path.exists(thumb) and os.path.getsize(thumb) > 0:
+            return thumb
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            try:
+                from PIL import Image, ImageDraw
+                image = Image.new("RGBA", (320, 240), (30, 30, 30, 255))
+                draw = ImageDraw.Draw(image)
+                draw.polygon([(120, 80), (120, 160), (200, 120)], fill=(255, 255, 255, 255))
+                image.save(thumb)
+                return thumb
+            except Exception:
+                return ""
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
             return ""
-        thumb = media_files.cache_path(media_id, "video_preview.png")
         try:
             if os.path.exists(thumb) and os.path.getsize(thumb) > 0:
                 return thumb
