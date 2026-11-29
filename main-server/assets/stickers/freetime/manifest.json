@@ -1,0 +1,75 @@
+{
+  "pack": {
+    "id": "freetime-mascots",
+    "name": "FreeTime Mascots",
+    "publisher": "FreeTime",
+    "description": "The official FreeTime mascot sticker pack"
+  },
+  "stickers": [
+    {
+      "id": "hello",
+      "file": "hello.webp",
+      "emoji": "👋",
+      "keywords": [
+        "hello",
+        "hi",
+        "wave",
+        "greeting"
+      ],
+      "width": 107,
+      "height": 160
+    },
+    {
+      "id": "cody",
+      "file": "cody.webp",
+      "emoji": "😊",
+      "keywords": [
+        "cody",
+        "mascot",
+        "smile",
+        "freetime"
+      ],
+      "width": 107,
+      "height": 160
+    },
+    {
+      "id": "talking",
+      "file": "talking.webp",
+      "emoji": "💬",
+      "keywords": [
+        "talk",
+        "saying",
+        "chat",
+        "message"
+      ],
+      "width": 107,
+      "height": 160
+    },
+    {
+      "id": "half-hello",
+      "file": "half-hello.webp",
+      "emoji": "👋",
+      "keywords": [
+        "hello",
+        "wave",
+        "shy",
+        "hi"
+      ],
+      "width": 107,
+      "height": 160
+    },
+    {
+      "id": "hug",
+      "file": "hug.webp",
+      "emoji": "🤗",
+      "keywords": [
+        "hug",
+        "open arms",
+        "welcome",
+        "love"
+      ],
+      "width": 107,
+      "height": 160
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# FreeTime Linux desktop client
+#
+# Tkinter is part of the Python standard library on most distributions.  On
+# Debian/Ubuntu install it separately with:  sudo apt install python3-tk
+requests>=2.31
+Pillow>=10.0
+cryptography>=42.0
+keyring>=24.0
+python-socketio[client]>=5.11
+websocket-client>=1.7
+urllib3>=2.0
+# Voice calls: WebRTC media (Opus/DTLS-SRTP) plus microphone/speaker I/O.
+# sounddevice needs the PortAudio runtime: sudo apt install libportaudio2
+aiortc>=1.16
+sounddevice>=0.5
+numpy>=1.26

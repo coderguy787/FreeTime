@@ -1,0 +1,41 @@
+[Unit]
+Description=FreeTime Admin Panel (localhost/LAN, port 3001)
+After=network.target master-server-api.service
+Wants=master-server-api.service
+
+[Service]
+Type=simple
+User=freetime
+Group=freetime
+
+WorkingDirectory=/home/freetime/master-server
+
+ExecStart=/usr/bin/node admin-panel/admin-panel-server.js
+
+Restart=on-failure
+RestartSec=10
+StartLimitInterval=600s
+StartLimitBurst=5
+
+LimitNOFILE=65536
+LimitNPROC=65536
+
+# LAN-only: the panel must never be reachable from the public internet.
+# It still reaches the API on 127.0.0.1:8443.
+IPAddressDeny=any
+IPAddressAllow=localhost
+IPAddressAllow=192.168.0.0/16
+IPAddressAllow=10.0.0.0/8
+IPAddressAllow=172.16.0.0/12
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=master-server-admin-panel
+
+Environment="NODE_ENV=production"
+Environment="PORT_ADMIN_PANEL=3001"
+Environment="BIND_IP=0.0.0.0"
+EnvironmentFile=/home/freetime/master-server/config/.env
+
+[Install]
+WantedBy=multi-user.target

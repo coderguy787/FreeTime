@@ -1,0 +1,1 @@
+Fix: In `FreeTimeApiService.kt` `getGroupDetails`, parse `displayedStatus` to set `isOnline` in `GroupMember` constructor: `val isOnline = memberJson.optString("displayedStatus", "offline").equals("online", true)`, then pass `isOnline` to `GroupMember` constructor.

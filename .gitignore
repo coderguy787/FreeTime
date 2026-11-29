@@ -1,0 +1,15 @@
+node_modules/
+build/
+*.log
+.env
+*.swp
+__pycache__/
+.mongodb/
+certs/*.pem
+mongodb_user/data/
+mongodb_user/dump/
+
+# Release binaries are published as GitHub release assets, not tracked in git
+release/*.apk
+release/*.AppImage
+release/*.exe
