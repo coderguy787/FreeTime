@@ -23,7 +23,11 @@ class CallAudioRouter(private val context: Context) {
             previousSpeakerphoneOn = audioManager.isSpeakerphoneOn
             Log.d(TAG, " Saved audio state: mode=$previousAudioMode, speaker=$previousSpeakerphoneOn")
             Log.d(TAG, " Setting audio mode to MODE_IN_COMMUNICATION (value=2)")
-            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            try {
+                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            } catch (_: Exception) {
+                try { audioManager.mode = AudioManager.MODE_IN_CALL } catch (_: Exception) {}
+            }
             try { audioManager.isMicrophoneMute = false } catch (_: Exception) {}
             Log.d(TAG, " Audio mode set to: ${audioManager.mode}")
             Log.d(TAG, " Requesting audio focus for VOICE_COMMUNICATION")
