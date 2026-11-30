@@ -12,7 +12,7 @@ import org.webrtc.MediaStreamTrack
 class CallAudioRouter(private val context: Context) {
     private var audioFocusRequest: AudioFocusRequest? = null
     private val audioManager: AudioManager =
-        context.getSystemService(MediaStreamTrack.AUDIO_TRACK_KIND) as AudioManager
+        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var previousAudioMode = 0
     private var previousSpeakerphoneOn = false
 
@@ -24,6 +24,7 @@ class CallAudioRouter(private val context: Context) {
             Log.d(TAG, " Saved audio state: mode=$previousAudioMode, speaker=$previousSpeakerphoneOn")
             Log.d(TAG, " Setting audio mode to MODE_IN_COMMUNICATION (value=2)")
             audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            try { audioManager.isMicrophoneMute = false } catch (_: Exception) {}
             Log.d(TAG, " Audio mode set to: ${audioManager.mode}")
             Log.d(TAG, " Requesting audio focus for VOICE_COMMUNICATION")
             requestAudioFocus()

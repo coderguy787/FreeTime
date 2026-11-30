@@ -257,6 +257,10 @@ class WebRTCManager(
             }
             val audioConstraints = MediaConstraints()
             audioConstraints.mandatory.add(MediaConstraints.KeyValuePair("echoCancellation", "true"))
+            audioConstraints.optional.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
+            audioConstraints.optional.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
+            audioConstraints.optional.add(MediaConstraints.KeyValuePair("googAutoGainControl", "true"))
+            audioConstraints.optional.add(MediaConstraints.KeyValuePair("googHighpassFilter", "true"))
             val audioSource = factory.createAudioSource(audioConstraints)
             localAudioSource = audioSource
             val audioTrack = factory.createAudioTrack(AUDIO_TRACK_ID, audioSource)
