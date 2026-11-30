@@ -256,7 +256,7 @@ class WebRTCManager(
                 throw IllegalStateException("Failed to create PeerConnection from factory")
             }
             val audioConstraints = MediaConstraints()
-            audioConstraints.mandatory.add(MediaConstraints.KeyValuePair("echoCancellation", "true"))
+            audioConstraints.optional.add(MediaConstraints.KeyValuePair("echoCancellation", "true"))
             audioConstraints.optional.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
             audioConstraints.optional.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
             audioConstraints.optional.add(MediaConstraints.KeyValuePair("googAutoGainControl", "true"))
@@ -362,7 +362,7 @@ class WebRTCManager(
     private fun setupAudioForCall() {
         try {
             Log.d(TAG, " Setting up audio for call using CallAudioRouter")
-            audioRouter.initializeCallAudio(true)
+            audioRouter.initializeCallAudio(false)
             Log.d(TAG, " Audio setup complete")
         } catch (e: Exception) {
             Log.e(TAG, "Error setting up audio: ${e.message}", e)
