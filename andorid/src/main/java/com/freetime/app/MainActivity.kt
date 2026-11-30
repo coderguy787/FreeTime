@@ -94,6 +94,18 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        try {
+            val powerManager = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !powerManager.isIgnoringBatteryOptimizations(packageName)) {
+                val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = android.net.Uri.parse("package:$packageName")
+                }
+                startActivity(intent)
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MainActivity", "Could not request battery optimization exemption: ${e.message}")
+        }
+
         com.freetime.app.services.MessageSyncWorker.schedulePeriodicSync(this)
 
         com.freetime.app.services.ServerStatusManager.start(this)
