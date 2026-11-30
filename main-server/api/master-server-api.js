@@ -2450,8 +2450,14 @@ app.post('/api/signup', signupLimiter, async (req, res) => {
                 { username: username.toLowerCase() }
             ]
         });
+        const existingPending = await dbConnection.collection('pendingRegistrations').findOne({
+            $or: [
+                { email: email.toLowerCase() },
+                { username: username.toLowerCase() }
+            ]
+        });
 
-        if (existingUser) {
+        if (existingUser || existingPending) {
             const field = existingUser.email === email.toLowerCase() ? 'Email' : 'Username';
             return res.status(409).json({
                 success: false,
@@ -2661,7 +2667,7 @@ app.post('/api/signup', signupLimiter, async (req, res) => {
         let userInserted = false;
         try {
             await executeWithTransaction(async (session) => {
-                await dbConnection.collection('users').insertOne(newUser, { session });
+                await dbConnection.collection('pendingRegistrations').insertOne(newUser, { session });
             });
             userInserted = true;
         } catch (dbErr) {
@@ -2753,7 +2759,7 @@ app.post('/api/setup-authenticator', passwordResetLimiter, async (req, res) => {
             return res.status(401).json({ error: 'Invalid setup mode' });
         }
 
-        const user = await dbConnection.collection('users').findOne({
+        const user = await dbConnection.collection('pendingRegistrations').findOne({
             id: decoded.userId,
             'twoFactorAuth.accountVerified': false
         });
@@ -2782,7 +2788,7 @@ app.post('/api/setup-authenticator', passwordResetLimiter, async (req, res) => {
         const backupCodes = generateBackupCodes(10);
         const now = new Date();
 
-        const updateResult = await dbConnection.collection('users').updateOne(
+        const updateResult = await dbConnection.collection('pendingRegistrations').updateOne(
             { id: user.id },
             {
                 $set: {
@@ -2835,7 +2841,7 @@ app.post('/api/verify-authenticator', twoFactorLimiter, async (req, res) => {
             return res.status(401).json({ error: 'Invalid setup mode' });
         }
 
-        const user = await dbConnection.collection('users').findOne({
+        const user = await dbConnection.collection('pendingRegistrations').findOne({
             id: decoded.userId,
             'twoFactorAuth.accountVerified': false
         });
@@ -2855,18 +2861,19 @@ app.post('/api/verify-authenticator', twoFactorLimiter, async (req, res) => {
             return attemptErrorResponse(req, res, 401, 'Invalid verification code');
         }
 
-        await dbConnection.collection('users').updateOne(
-            { id: user.id },
-            {
-                $set: {
-                    'twoFactorAuth.enabled': true,
-                    'twoFactorAuth.verifiedAt': new Date(),
-                    'twoFactorAuth.accountVerified': true,
-                    'twoFactorAuth.verificationMethod': 'authenticator',
-                    'twoFactorAuth.verificationCompletedAt': new Date()
-                }
-            }
-        );
+        const now = new Date();
+        const verifiedUser = { ...user };
+        verifiedUser.twoFactorAuth = {
+            ...user.twoFactorAuth,
+            enabled: true,
+            verifiedAt: now,
+            accountVerified: true,
+            verificationMethod: 'authenticator',
+            verificationCompletedAt: now
+        };
+        delete verifiedUser._id;
+        await dbConnection.collection('users').insertOne(verifiedUser);
+        await dbConnection.collection('pendingRegistrations').deleteOne({ id: user.id });
 
         const backupCodes = user.twoFactorAuth.authenticatorBackupCodes.map(bc => bc.code);
         await sendBackupCodesEmail(user.email, user.name, backupCodes);
