@@ -362,7 +362,7 @@ class WebRTCManager(
     private fun setupAudioForCall() {
         try {
             Log.d(TAG, " Setting up audio for call using CallAudioRouter")
-            audioRouter.initializeCallAudio(false)
+            audioRouter.initializeCallAudio(true)
             Log.d(TAG, " Audio setup complete")
         } catch (e: Exception) {
             Log.e(TAG, "Error setting up audio: ${e.message}", e)
@@ -742,7 +742,7 @@ object WebRTCFactory {
             }
             eglBase = EglBase.create()
             val options = PeerConnectionFactory.Options()
-            options.disableNetworkMonitor = true
+            options.disableNetworkMonitor = false
             val builder = PeerConnectionFactory.builder()
                 .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglBase!!.eglBaseContext))
                 .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglBase!!.eglBaseContext, true, true))
