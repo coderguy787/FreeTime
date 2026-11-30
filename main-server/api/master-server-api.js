@@ -2196,6 +2196,7 @@ app.post('/api/login', loginLimiter, async (req, res) => {
         const user = await dbConnection.collection('users').findOne({
             $or: [
                 { username: trimmedUsername.toLowerCase() },
+                { username: trimmedUsername },
                 { email: trimmedUsername.toLowerCase() }
             ]
         });
@@ -2587,7 +2588,7 @@ app.post('/api/signup', signupLimiter, async (req, res) => {
 
         const newUser = {
             id: uuidv4(),
-            username: username,
+            username: username.toLowerCase().trim(),
             email: email.toLowerCase(),
             password: await bcrypt.hash(password, 10),
             name: displayName || username,
