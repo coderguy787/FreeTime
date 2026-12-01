@@ -11729,12 +11729,13 @@ app.post('/api/calls/initiate', verifyToken, async (req, res) => {
         if (global.socketIoServer) {
             try {
                 const caller = await dbConnection.collection('users').findOne({ id: callerId });
+                const callerUsername = caller?.username || req.user.username || 'Unknown';
                 const callerAvatar = caller?.profile?.profileImageUrl || caller?.profile?.profileImage || caller?.avatar || null;
 
                 global.socketIoServer.to(`user:${recipientId}`).emit('incomingCall', {
                     callId: callId,
                     callerId: callerId,
-                    callerUsername: req.user.username,
+                    callerUsername: callerUsername,
                     callerAvatar: callerAvatar,
                     callType: callType,
                     offer: offer,
@@ -11756,7 +11757,7 @@ app.post('/api/calls/initiate', verifyToken, async (req, res) => {
                         data: {
                             callId: callId,
                             callerId: callerId,
-                            callerUsername: req.user.username,
+                            callerUsername: callerUsername,
                             callType: callType,
                             offer: offer
                         }
@@ -11787,8 +11788,8 @@ app.post('/api/calls/initiate', verifyToken, async (req, res) => {
                             callId: callId,
                             callerId: callerId,
                             caller_id: callerId,
-                            callerName: req.user.username,
-                            caller_name: req.user.username,
+                            callerName: callerUsername,
+                            caller_name: callerUsername,
                             callerAvatar: callerAvatar || '',
                             caller_avatar: callerAvatar || '',
                             callType: callType,
@@ -11811,7 +11812,7 @@ app.post('/api/calls/initiate', verifyToken, async (req, res) => {
                             payload: {
                                 aps: {
                                     alert: {
-                                        title: `${req.user.username} is calling...`,
+                                        title: `${callerUsername} is calling...`,
                                         body: `Incoming ${callType} call`
                                     },
                                     sound: 'default',
