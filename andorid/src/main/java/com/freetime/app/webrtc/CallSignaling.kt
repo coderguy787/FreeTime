@@ -40,6 +40,8 @@ object CallSignaling {
     @Volatile
     private var activeCallEnder: (() -> Unit)? = null
     @Volatile
+    private var activeCallStartedAt: Long = 0L
+    @Volatile
     private var waitingIncomingCallId: String = ""
 
     /**
@@ -212,6 +214,7 @@ object CallSignaling {
         activeCallId = callId
         activeRemoteUserId = remoteUserId
         activeCallEnder = onEnd
+        activeCallStartedAt = System.currentTimeMillis()
         Log.d(TAG, "Registered active call $callId with $remoteUserId")
     }
 
@@ -244,6 +247,15 @@ object CallSignaling {
 
     @Synchronized
     fun isBusyForIncoming(incomingCallId: String): Boolean {
+        // Clear stale active-call state so a previous call that did not clean up
+        // cannot block new incoming calls forever.
+        if (activeCallId.isNotBlank() && System.currentTimeMillis() - activeCallStartedAt > 120_000) {
+            Log.d(TAG, "Clearing stale active call $activeCallId")
+            activeCallId = ""
+            activeRemoteUserId = ""
+            activeCallEnder = null
+            activeCallStartedAt = 0L
+        }
         if (incomingCallId.isNotBlank() && (incomingCallId == activeCallId || incomingCallId == waitingIncomingCallId)) return false
         val hasActive = activeCallId.isNotBlank() || outgoingRecipient != null
         if (!hasActive) return false
