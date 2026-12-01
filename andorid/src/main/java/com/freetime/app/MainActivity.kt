@@ -546,6 +546,7 @@ fun MainContent(activity: MainActivity) {
                 ) {
                     launchSingleTop = true
                 }
+                activity.pendingNavIntent.value = null
             } else if (!navigateTo.isNullOrEmpty()) {
                 android.util.Log.d("MainActivity", "Deep link navigation: $navigateTo")
                 when (navigateTo) {
