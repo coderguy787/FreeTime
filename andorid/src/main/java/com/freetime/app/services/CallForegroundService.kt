@@ -103,7 +103,7 @@ class CallForegroundService : Service() {
                 start()
             }
 
-            val vibrator = getSystemService("vibrator") as? Vibrator
+            val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             if (vibrator != null) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 200, 500), 0))
@@ -126,7 +126,7 @@ class CallForegroundService : Service() {
                 it.release()
             }
             mediaPlayer = null
-            val vibrator = getSystemService("vibrator") as? Vibrator
+            val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             vibrator?.cancel()
         } catch (e: Exception) {
             Log.e(TAG, "Error stopping ringtone/vibration: ${e.message}", e)
