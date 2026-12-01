@@ -111,6 +111,32 @@ class MessageEventHandler(private val context: Context) {
             val resolvedName = ContactIdentityResolver.resolve(context, senderId, senderName).displayName
             val messagePreview = ChatUtils.notificationPreview(messageContent)
 
+            // Persist the incoming message locally so it is visible when the
+            // notification is tapped and the chat is opened.
+            try {
+                val prefs = SharedPreferencesHelper(context)
+                val currentUserId = prefs.getUserId()
+                if (!currentUserId.isNullOrBlank()) {
+                    val db = com.freetime.app.data.local.database.FreeTimeDatabase.getInstance(context)
+                    val enc = com.freetime.app.data.local.encryption.EncryptionManager(context)
+                    val msgId = "ws_${senderId}_${System.currentTimeMillis()}_${messageContent.hashCode()}"
+                    val encrypted = enc.encrypt(messageContent, "$senderId:$senderId")
+                    db.messageDao().insertMessage(
+                        com.freetime.app.data.local.database.MessageEntity(
+                            messageId = msgId,
+                            chatId = senderId,
+                            senderId = senderId,
+                            contentEncrypted = encrypted,
+                            timestamp = System.currentTimeMillis(),
+                            isRead = false,
+                            syncState = "synced"
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to persist incoming message: ${e.message}", e)
+            }
+
             Log.d(TAG, "Showing message notification from $resolvedName")
             NotificationHelper.showMessageNotification(
                 context = context,
