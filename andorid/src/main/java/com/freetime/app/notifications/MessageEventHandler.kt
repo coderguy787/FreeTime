@@ -94,11 +94,14 @@ class MessageEventHandler(private val context: Context) {
                 Log.d(TAG, "Message notifications disabled - skipping")
                 return
             }
-            val senderId = (event.data as? Map<*, *>)?.get("senderId") as? String ?: return
-            val senderName = (event.data as? Map<*, *>)?.get("senderName") as? String ?: "Unknown User"
-            val senderUsername = (event.data as? Map<*, *>)?.get("senderUsername") as? String
-            val senderAvatar = (event.data as? Map<*, *>)?.get("senderAvatar") as? String
-            val messageContent = (event.data as? Map<*, *>)?.get("content") as? String ?: ""
+            val data = event.data as? Map<*, *> ?: return
+            val senderId = data["senderId"] as? String ?: return
+            val senderName = data["senderName"] as? String ?: "Unknown User"
+            val senderUsername = data["senderUsername"] as? String
+            val senderAvatar = data["senderAvatar"] as? String
+            val messageContent = data["content"] as? String ?: ""
+            val messageId = (data["messageId"] as? String)?.takeIf { it.isNotBlank() }
+                ?: (data["message_id"] as? String)?.takeIf { it.isNotBlank() }
 
             ContactIdentityResolver.cacheFromMessage(
                 context = context,
@@ -119,7 +122,7 @@ class MessageEventHandler(private val context: Context) {
                 if (!currentUserId.isNullOrBlank()) {
                     val db = com.freetime.app.data.local.database.FreeTimeDatabase.getInstance(context)
                     val enc = com.freetime.app.data.local.encryption.EncryptionManager(context)
-                    val msgId = "ws_${senderId}_${System.currentTimeMillis()}_${messageContent.hashCode()}"
+                    val msgId = messageId ?: "ws_${senderId}_${System.currentTimeMillis()}_${messageContent.hashCode()}"
                     val encrypted = enc.encrypt(messageContent, "$senderId:$senderId")
                     db.messageDao().insertMessage(
                         com.freetime.app.data.local.database.MessageEntity(
@@ -142,7 +145,8 @@ class MessageEventHandler(private val context: Context) {
                 context = context,
                 senderName = resolvedName,
                 messagePreview = messagePreview,
-                senderId = senderId
+                senderId = senderId,
+                messageId = messageId
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error handling direct message: ${e.message}")
