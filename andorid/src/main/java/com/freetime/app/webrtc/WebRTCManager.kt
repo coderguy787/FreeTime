@@ -256,7 +256,7 @@ class WebRTCManager(
                 throw IllegalStateException("Failed to create PeerConnection from factory")
             }
             val audioConstraints = MediaConstraints()
-            audioConstraints.optional.add(MediaConstraints.KeyValuePair("echoCancellation", "true"))
+            audioConstraints.mandatory.add(MediaConstraints.KeyValuePair("echoCancellation", "true"))
             audioConstraints.optional.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
             audioConstraints.optional.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
             audioConstraints.optional.add(MediaConstraints.KeyValuePair("googAutoGainControl", "true"))
@@ -742,7 +742,7 @@ object WebRTCFactory {
             }
             eglBase = EglBase.create()
             val options = PeerConnectionFactory.Options()
-            options.disableNetworkMonitor = false
+            options.disableNetworkMonitor = true
             val builder = PeerConnectionFactory.builder()
                 .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglBase!!.eglBaseContext))
                 .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglBase!!.eglBaseContext, true, true))
