@@ -81,6 +81,9 @@ class MainActivity : ComponentActivity() {
 
         registerFcmToken()
 
+        // OEM-specific compatibility (Xiaomi, Huawei, etc.)
+        com.freetime.app.utils.OemCompatibilityHelper.ensureCompatibility(this)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (androidx.core.content.ContextCompat.checkSelfPermission(
                     this, android.Manifest.permission.POST_NOTIFICATIONS
