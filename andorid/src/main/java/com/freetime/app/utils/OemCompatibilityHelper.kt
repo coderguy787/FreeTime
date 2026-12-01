@@ -41,7 +41,8 @@ object OemCompatibilityHelper {
             )
             manufacturer.contains("oppo") || manufacturer.contains("realme") -> listOf(
                 Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
-                Intent().setClassName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity")
+                Intent().setClassName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+                Intent().setClassName("com.realme.securitycenter", "com.realme.securitycenter.permission.startup.StartupAppListActivity")
             )
             manufacturer.contains("vivo") -> listOf(
                 Intent().setClassName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")
