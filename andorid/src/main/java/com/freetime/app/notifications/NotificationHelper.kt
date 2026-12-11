@@ -43,6 +43,20 @@ object NotificationHelper {
     @Volatile
     var isAppInForeground: Boolean = false
 
+    // Latest message, used so the grouped summary opens the right conversation
+    // instead of just bringing the app to the foreground.
+    @Volatile
+    private var lastMessageSenderId: String? = null
+
+    @Volatile
+    private var lastMessageSenderName: String = "FreeTime"
+
+    @Volatile
+    private var lastMessageId: String? = null
+
+    @Volatile
+    private var lastMessageText: String = ""
+
     private val recentNotificationKeys = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     // callId -> callerId, so a remote end/reject event can cancel the ringing
@@ -471,9 +485,17 @@ object NotificationHelper {
             android.util.Log.e("NotificationHelper", "Failed to acquire message wake-lock: ${e.message}")
         }
 
+        lastMessageSenderId = senderId
+        lastMessageSenderName = senderName
+        lastMessageId = messageId
+        lastMessageText = messagePreview
+
         val intent = Intent(context, com.freetime.app.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("CHAT_ID", senderId)
+            putExtra("SENDER_NAME", senderName)
+            putExtra("MESSAGE_TEXT", messagePreview)
+            if (!messageId.isNullOrBlank()) putExtra("MESSAGE_ID", messageId)
         }
         val pendingIntent = PendingIntent.getActivity(context, senderId.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
@@ -529,6 +551,21 @@ object NotificationHelper {
             notificationBuilder.setVibrate(longArrayOf(0))
         }
 
+        // Tapping the grouped summary should also land in the most recent chat.
+        val summaryIntent = Intent(context, com.freetime.app.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            lastMessageSenderId?.let { putExtra("CHAT_ID", it) }
+            putExtra("SENDER_NAME", lastMessageSenderName)
+            putExtra("MESSAGE_TEXT", lastMessageText)
+            lastMessageId?.let { putExtra("MESSAGE_ID", it) }
+        }
+        val summaryPendingIntent = PendingIntent.getActivity(
+            context,
+            7001,
+            summaryIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val summaryBuilder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
@@ -537,6 +574,7 @@ object NotificationHelper {
             .setContentText("New messages")
             .setGroup(MESSAGE_GROUP_KEY)
             .setGroupSummary(true)
+            .setContentIntent(summaryPendingIntent)
             .setAutoCancel(true)
 
         try {

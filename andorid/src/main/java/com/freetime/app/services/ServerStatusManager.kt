@@ -27,9 +27,9 @@ import javax.net.ssl.TrustManager
 object ServerStatusManager {
     private const val TAG = "ServerStatusManager"
 
-    private const val POLL_INTERVAL_MS = 15_000L
-    private const val HEALTH_CHECK_TIMEOUT_MS = 5_000L
-    private const val FAILURE_THRESHOLD = 3
+    private const val POLL_INTERVAL_MS = 30_000L
+    private const val HEALTH_CHECK_TIMEOUT_MS = 8_000L
+    private const val FAILURE_THRESHOLD = 5
     private const val STARTUP_GRACE_PERIOD_MS = 60_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -38,6 +38,7 @@ object ServerStatusManager {
     private val _isServerDown = MutableStateFlow(false)
     val isServerDown: StateFlow<Boolean> = _isServerDown.asStateFlow()
 
+    @Volatile
     private var consecutiveFailures = 0
     private var started = false
     private var startTimeMs = 0L
@@ -95,6 +96,19 @@ object ServerStatusManager {
 
     fun isDown(): Boolean = _isServerDown.value
 
+    /**
+     * Any successful API call is proof the server is reachable. Clearing the
+     * flag here prevents the offline banner and hidden groups from lingering
+     * after a single failed health check.
+     */
+    fun reportReachable(context: Context) {
+        if (_isServerDown.value) {
+            android.util.Log.i(TAG, "Successful API call - marking server up")
+            setServerDown(context.applicationContext, false)
+        }
+        consecutiveFailures = 0
+    }
+
     private suspend fun checkOnce(context: Context) {
         val elapsed = System.currentTimeMillis() - startTimeMs
         val inGracePeriod = elapsed < STARTUP_GRACE_PERIOD_MS
@@ -136,7 +150,9 @@ object ServerStatusManager {
                 .build()
             val response = httpClient.newCall(request).execute()
             response.close()
-            response.code in 200..399
+            // Any HTTP response means the server answered; only transport
+            // failures should count as the server being unreachable.
+            response.code in 100..599
         } catch (e: Exception) {
             android.util.Log.d(TAG, "Health check failed for $healthUrl: ${e.message}")
             false

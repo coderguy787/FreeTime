@@ -884,49 +884,57 @@ fun ModernHomeScreen(
                 userGroups = emptyList()
             }
 
-            val result = apiService.getUserGroups()
-            result.onSuccess { groups ->
-                val enrichedGroups = groups.map { group ->
-                    if (group.profilePictureUrl.isNullOrEmpty() || group.profilePictureUrl == "undefined") {
-                        group.copy(
-                            profilePictureUrl = "${ApiClient.getBaseUrl().trimEnd('/')}/api/groups/${group.groupId}/picture"
-                        )
-                    } else {
-                        group
+            var groupsLoaded = false
+            for (attempt in 0..1) {
+                val result = apiService.getUserGroups()
+                result.onSuccess { groups ->
+                    groupsLoaded = true
+                    ServerStatusManager.reportReachable(context)
+                    val enrichedGroups = groups.map { group ->
+                        if (group.profilePictureUrl.isNullOrEmpty() || group.profilePictureUrl == "undefined") {
+                            group.copy(
+                                profilePictureUrl = "${ApiClient.getBaseUrl().trimEnd('/')}/api/groups/${group.groupId}/picture"
+                            )
+                        } else {
+                            group
+                        }
+                    }
+
+                    android.util.Log.d("FREETIME_HOME", " Loaded ${enrichedGroups.size} groups (was ${userGroups.size})")
+                    val oldGroupIds = userGroups.map { it.groupId }.toSet()
+                    val newGroupIds = enrichedGroups.map { it.groupId }.toSet()
+                    val removedGroups = oldGroupIds - newGroupIds
+                    val addedGroups = newGroupIds - oldGroupIds
+
+                    if (removedGroups.isNotEmpty()) {
+                        android.util.Log.d("FREETIME_HOME", " Removed: ${removedGroups.size} group(s)")
+                        removedGroups.forEach { groupId ->
+                            android.util.Log.d("FREETIME_HOME", " - Removed: $groupId")
+                        }
+                    }
+                    if (addedGroups.isNotEmpty()) {
+                        android.util.Log.d("FREETIME_HOME", " Added: ${addedGroups.size} group(s)")
+                    }
+
+                    userGroups = enrichedGroups
+
+                    enrichedGroups.forEach { group ->
+                        android.util.Log.d("FREETIME_HOME", " Group: ${group.name}")
+                        android.util.Log.d("FREETIME_HOME", " - PFP URL: ${group.profilePictureUrl}")
+                        android.util.Log.d("FREETIME_HOME", " - Avatar: ${group.avatar ?: "NULL"}")
+                        android.util.Log.d("FREETIME_HOME", " - InviteCode: ${group.inviteCode ?: "NULL"}")
+                        android.util.Log.d("FREETIME_HOME", " - InviteLink: ${group.inviteLink ?: "NULL"}")
+                    }
+                }.onFailure { error ->
+                    android.util.Log.e("FREETIME_HOME", " Error loading groups (attempt ${attempt + 1}): ${error.message}")
+                    if (error.message?.contains("401") == true) {
+                        android.util.Log.e("FREETIME_HOME", "401 Unauthorized - clearing auth data")
+                        prefs.clearAllAuthenticationData()
                     }
                 }
-
-                android.util.Log.d("FREETIME_HOME", " Loaded ${enrichedGroups.size} groups (was ${userGroups.size})")
-                val oldGroupIds = userGroups.map { it.groupId }.toSet()
-                val newGroupIds = enrichedGroups.map { it.groupId }.toSet()
-                val removedGroups = oldGroupIds - newGroupIds
-                val addedGroups = newGroupIds - oldGroupIds
-
-                if (removedGroups.isNotEmpty()) {
-                    android.util.Log.d("FREETIME_HOME", " Removed: ${removedGroups.size} group(s)")
-                    removedGroups.forEach { groupId ->
-                        android.util.Log.d("FREETIME_HOME", " - Removed: $groupId")
-                    }
-                }
-                if (addedGroups.isNotEmpty()) {
-                    android.util.Log.d("FREETIME_HOME", " Added: ${addedGroups.size} group(s)")
-                }
-
-                userGroups = enrichedGroups
-
-                enrichedGroups.forEach { group ->
-                    android.util.Log.d("FREETIME_HOME", " Group: ${group.name}")
-                    android.util.Log.d("FREETIME_HOME", " - PFP URL: ${group.profilePictureUrl}")
-                    android.util.Log.d("FREETIME_HOME", " - Avatar: ${group.avatar ?: "NULL"}")
-                    android.util.Log.d("FREETIME_HOME", " - InviteCode: ${group.inviteCode ?: "NULL"}")
-                    android.util.Log.d("FREETIME_HOME", " - InviteLink: ${group.inviteLink ?: "NULL"}")
-                }
-            }.onFailure { error ->
-                android.util.Log.e("FREETIME_HOME", " Error loading groups: ${error.message}")
-                if (error.message?.contains("401") == true) {
-                    android.util.Log.e("FREETIME_HOME", "401 Unauthorized - clearing auth data")
-                    prefs.clearAllAuthenticationData()
-                }
+                if (groupsLoaded) break
+                // transient failures self-heal instead of waiting for a manual refresh
+                if (attempt == 0) delay(1500)
             }
         } catch (e: Exception) {
             android.util.Log.e("FREETIME_HOME", " Exception loading groups: ${e.message}", e)
@@ -1060,6 +1068,7 @@ fun ModernHomeScreen(
                 }
                 chats = fillChatPreviews(context, chats)
                 loadingError = ""
+                ServerStatusManager.reportReachable(context)
             }
             result.onFailure { error ->
                 android.util.Log.e("FREETIME_HOME", " Failed to load friends from API: ${error.message}")
@@ -1294,20 +1303,20 @@ fun ModernHomeScreen(
 
                             IconButton(
                                 onClick = { showMenu = true },
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.MoreVert,
                                     null,
                                     tint = CyberpunkTheme.PrimaryPurple,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
 
                             if (showMenu) {
                                 Popup(
                                     alignment = Alignment.TopEnd,
-                                    offset = IntOffset(0, 44),
+                                    offset = IntOffset(0, 52),
                                     onDismissRequest = { showMenu = false }
                                 ) {
                                     Surface(
@@ -1316,20 +1325,20 @@ fun ModernHomeScreen(
                                         shadowElevation = 8.dp,
                                         border = BorderStroke(1.dp, CyberpunkTheme.CyberCyan.copy(alpha = 0.3f))
                                     ) {
-                                        Column(modifier = Modifier.width(140.dp)) {
+                                        Column(modifier = Modifier.width(190.dp)) {
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clickable { showMenu = false; showNotificationCenter = !showNotificationCenter }
-                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(Icons.Default.Notifications, null, tint = Color(0xFF00FFFF), modifier = Modifier.size(14.dp))
-                                                Text("Notifications", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                                Icon(Icons.Default.Notifications, null, tint = Color(0xFF00FFFF), modifier = Modifier.size(20.dp))
+                                                Text("Notifications", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                                 if (unreadNotifCount > 0) {
                                                     Surface(shape = CircleShape, color = Color(0xFFFF00FF)) {
-                                                        Text(if (unreadNotifCount > 9) "9+" else unreadNotifCount.toString(), modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp), fontSize = 7.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                                        Text(if (unreadNotifCount > 9) "9+" else unreadNotifCount.toString(), modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                                     }
                                                 }
                                             }
@@ -1339,15 +1348,15 @@ fun ModernHomeScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clickable { showMenu = false; if (pendingFriendRequestCount > 0) onNavigateToFriendRequests() else onNavigateToSearchFriends() }
-                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(Icons.Default.PersonAdd, null, tint = friendIconTint, modifier = Modifier.size(14.dp))
-                                                Text("Find Friends", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                                Icon(Icons.Default.PersonAdd, null, tint = friendIconTint, modifier = Modifier.size(20.dp))
+                                                Text("Find Friends", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                                 if (pendingFriendRequestCount > 0) {
                                                     Surface(shape = CircleShape, color = Color(0xFFFF00FF)) {
-                                                        Text(pendingFriendRequestCount.toString(), modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp), fontSize = 7.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                                        Text(pendingFriendRequestCount.toString(), modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                                     }
                                                 }
                                             }
@@ -1356,36 +1365,36 @@ fun ModernHomeScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clickable { showMenu = false; GroupRefreshManager.triggerRefresh() }
-                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(Icons.Default.Refresh, null, tint = if (isLoadingGroups) Color(0xFF00FFFF) else CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(14.dp))
-                                                Text("Refresh Groups", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+                                                Icon(Icons.Default.Refresh, null, tint = if (isLoadingGroups) Color(0xFF00FFFF) else CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(20.dp))
+                                                Text("Refresh Groups", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                             }
                                             HorizontalDivider(color = CyberpunkTheme.CyberCyan.copy(alpha = 0.2f), thickness = 0.5.dp)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clickable { showMenu = false; onNavigateToJoinGroup() }
-                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(Icons.Default.GroupAdd, null, tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(14.dp))
-                                                Text("Join Group", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+                                                Icon(Icons.Default.GroupAdd, null, tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(20.dp))
+                                                Text("Join Group", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                             }
                                             HorizontalDivider(color = CyberpunkTheme.CyberCyan.copy(alpha = 0.2f), thickness = 0.5.dp)
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clickable { showMenu = false; onNavigateToSettings() }
-                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(Icons.Default.Settings, null, tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(14.dp))
-                                                Text("Settings", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+                                                Icon(Icons.Default.Settings, null, tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(20.dp))
+                                                Text("Settings", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                             }
                                         }
                                     }
@@ -1437,7 +1446,10 @@ fun ModernHomeScreen(
                 )
             }
 
-            val filteredGroups = if (isServerDown) emptyList() else userGroups.filter {
+            // Keep showing the cached group list even if a health check went
+            // stale; the banner still warns about the connection, but hiding
+            // groups until a manual refresh makes the app look broken.
+            val filteredGroups = userGroups.filter {
                 it.name.contains(searchQuery, ignoreCase = true) ||
                 it.description.contains(searchQuery, ignoreCase = true)
             }

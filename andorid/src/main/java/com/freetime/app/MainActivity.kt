@@ -530,12 +530,66 @@ fun MainContent(activity: MainActivity) {
                 }
             }
 
-            val chatId = currentIntent.getStringExtra("CHAT_ID")
+            val rawChatId = currentIntent.getStringExtra("CHAT_ID")?.takeIf { it.isNotBlank() }
+            val fcmSenderId = (currentIntent.getStringExtra("senderId")
+                ?: currentIntent.getStringExtra("sender_id"))?.takeIf { it.isNotBlank() }
+            val fcmType = currentIntent.getStringExtra("type")
+                ?: currentIntent.getStringExtra("messageType")
+            val fcmIsChatMessage = fcmType.isNullOrBlank() ||
+                fcmType.equals("message", true) ||
+                fcmType.equals("newMessage", true) ||
+                fcmType.equals("chat_message", true) ||
+                fcmType.equals("direct_message", true) ||
+                fcmType.equals("announcement", true)
+            val chatId = rawChatId ?: fcmSenderId?.takeIf { fcmIsChatMessage }
             val acceptCall = currentIntent.getBooleanExtra("ACCEPT_CALL", false)
             val callIdExtra = currentIntent.getStringExtra("CALL_ID") ?: ""
             val navigateTo = currentIntent.getStringExtra("NAVIGATE_TO")
 
             if (!chatId.isNullOrEmpty()) {
+                // A notification payload delivered while the app was killed is
+                // shown by the system and never reaches our FCM service, so the
+                // message text is carried in the launch intent. Save it before
+                // opening the chat or the conversation looks empty.
+                val intentText = currentIntent.getStringExtra("MESSAGE_TEXT")
+                    ?: currentIntent.getStringExtra("messageContent")
+                    ?: currentIntent.getStringExtra("message_preview")
+                    ?: currentIntent.getStringExtra("message")
+                if (!intentText.isNullOrEmpty()) {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val prefsHelper = SharedPreferencesHelper(activity)
+                            val currentUserId = prefsHelper.getUserId()
+                            if (!currentUserId.isNullOrBlank()) {
+                                val db = com.freetime.app.data.local.database.FreeTimeDatabase.getInstance(activity)
+                                val enc = com.freetime.app.data.local.encryption.EncryptionManager(activity)
+                                val msgId = (currentIntent.getStringExtra("MESSAGE_ID")
+                                    ?: currentIntent.getStringExtra("messageId")
+                                    ?: currentIntent.getStringExtra("message_id"))
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: "intent_${chatId}_${System.currentTimeMillis()}"
+                                if (db.messageDao().getMessageById(msgId) == null) {
+                                    val encrypted = enc.encrypt(intentText, "$chatId:$chatId")
+                                    db.messageDao().insertMessage(
+                                        com.freetime.app.data.local.database.MessageEntity(
+                                            messageId = msgId,
+                                            chatId = chatId,
+                                            senderId = chatId,
+                                            contentEncrypted = encrypted,
+                                            timestamp = currentIntent.getStringExtra("timestamp")?.toLongOrNull()
+                                                ?: System.currentTimeMillis(),
+                                            isRead = false,
+                                            syncState = "synced"
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "Failed to persist notification message: ${e.message}", e)
+                    }
+                }
+
                 android.util.Log.d("MainActivity", "Navigating to chat: $chatId (acceptCall=$acceptCall, callId=$callIdExtra)")
                 navController.navigate(
                     com.freetime.app.navigation.Route.Chat.createRoute(
