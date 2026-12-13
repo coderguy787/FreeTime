@@ -1496,7 +1496,10 @@ fun ModernHomeScreen(
                                         modifier = Modifier.padding(vertical = 4.dp)
                                     )
                                 }
-                                itemsIndexed(filteredGroups) { index, group ->
+                                itemsIndexed(
+                                    items = filteredGroups,
+                                    key = { _, group -> group.groupId }
+                                ) { index, group ->
                                     StaggeredItem(index = index) {
                                         GroupListItem(
                                             group = group,
@@ -1522,7 +1525,10 @@ fun ModernHomeScreen(
                                 }
                             }
 
-                            itemsIndexed(filteredChats) { index, chat ->
+                            itemsIndexed(
+                                items = filteredChats,
+                                key = { _, chat -> chat.id }
+                            ) { index, chat ->
                                 StaggeredItem(index = index) {
                                     ChatListItem(
                                         chat = chat,

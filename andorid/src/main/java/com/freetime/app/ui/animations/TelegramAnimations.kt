@@ -53,8 +53,12 @@ val easeSmooth = LinearOutSlowInEasing
 // ============================================================================
 
 /**
- * Telegram-style message bubble entrance animation.
- * Uses spring physics with a slight bounce, staggered by message index.
+ * Historical per-bubble entrance animation.
+ *
+ * Animating every bubble meant dozens of simultaneous animators whenever a chat
+ * was opened, plus more each time the list scrolled and recycled a row. On real
+ * devices that dropped frames badly, so bubbles now render at their final state
+ * and the screen-level navigation transition carries the motion instead.
  */
 @Composable
 fun TelegramMessageEntrance(
@@ -63,44 +67,7 @@ fun TelegramMessageEntrance(
     staggerDelayMs: Int = 40,
     content: @Composable () -> Unit
 ) {
-    val delay = index * staggerDelayMs
-    val alpha = remember { Animatable(0f) }
-    val scale = remember { Animatable(0.8f) }
-    val offsetY = remember { Animatable(12f) }
-
-    LaunchedEffect(messageId) {
-        launch {
-            alpha.animateTo(
-                1f,
-                tween(300, delayMillis = delay, easing = easeSmooth)
-            )
-        }
-        launch {
-            scale.animateTo(
-                1f,
-                spring(dampingRatio = 0.8f, stiffness = 600f)
-            )
-        }
-        launch {
-            offsetY.animateTo(
-                0f,
-                tween(350, delayMillis = delay, easing = FastOutSlowInEasing)
-            )
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                this.alpha = alpha.value
-                scaleX = scale.value
-                scaleY = scale.value
-                translationY = offsetY.value
-            }
-    ) {
-        content()
-    }
+    content()
 }
 
 /**
