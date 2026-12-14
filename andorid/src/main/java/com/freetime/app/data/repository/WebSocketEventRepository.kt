@@ -65,7 +65,7 @@ class WebSocketEventRepository(
     val channelCreated: LiveData<Map<String, Any>> get() = roomCreated
 
     @Deprecated("Use roomMessageReceived")
-    val channelMessageReceived: LiveData<RoomMessageEventData> get() = roomMessageReceived
+    val channelMessageReceived: LiveData<RoomMessageEventData?> get() = roomMessageReceived
 
     @Deprecated("Use roomMessageDeleted")
     val channelMessageDeleted: LiveData<Map<String, String>> get() = roomMessageDeleted
