@@ -192,8 +192,8 @@ class RoomViewModel(
     private val roomRepository: RoomRepository,
     private val webSocketRepository: WebSocketEventRepository
 ) : ViewModel() {
-    private val _currentRoom = MutableLiveData<Room>()
-    val currentRoom: LiveData<Room> = _currentRoom
+    private val _currentRoom = MutableLiveData<Room?>()
+    val currentRoom: LiveData<Room?> = _currentRoom
 
     private val _roomMembers = MutableLiveData<List<RoomMember>>(emptyList())
     val roomMembers: LiveData<List<RoomMember>> = _roomMembers
@@ -323,7 +323,7 @@ class RoomViewModel(
     // --- legacy names kept as deprecated aliases ---
 
     @Deprecated("Use currentRoom")
-    val currentChannel: LiveData<Room> get() = currentRoom
+    val currentChannel: LiveData<Room?> get() = currentRoom
 
     @Deprecated("Use roomMembers")
     val channelMembers: LiveData<List<RoomMember>> get() = roomMembers

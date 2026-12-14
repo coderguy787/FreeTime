@@ -35,8 +35,8 @@ class PeerNetworkRepository(
     private val _connectionState = MutableLiveData<ConnectionState>()
     val connectionState: LiveData<ConnectionState> = _connectionState
 
-    private val _errorState = MutableLiveData<String>()
-    val errorState: LiveData<String> = _errorState
+    private val _errorState = MutableLiveData<String?>()
+    val errorState: LiveData<String?> = _errorState
 
     enum class ConnectionState {
         DISCONNECTED, CONNECTING, CONNECTED, ERROR

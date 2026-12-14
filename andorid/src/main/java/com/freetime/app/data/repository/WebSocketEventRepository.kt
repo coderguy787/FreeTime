@@ -27,8 +27,8 @@ class WebSocketEventRepository(
     private var eventListener: WebSocketEventListener? = null
 
     // one flow per websocket event type
-    private val _friendRequestReceived = MutableLiveData<FriendRequestEventData>()
-    val friendRequestReceived: LiveData<FriendRequestEventData> = _friendRequestReceived
+    private val _friendRequestReceived = MutableLiveData<FriendRequestEventData?>()
+    val friendRequestReceived: LiveData<FriendRequestEventData?> = _friendRequestReceived
 
     private val _friendRequestAccepted = MutableLiveData<String>()
     val friendRequestAccepted: LiveData<String> = _friendRequestAccepted
@@ -42,8 +42,8 @@ class WebSocketEventRepository(
     private val _groupCreated = MutableLiveData<Map<String, Any>>()
     val groupCreated: LiveData<Map<String, Any>> = _groupCreated
 
-    private val _groupVoteInitiated = MutableLiveData<GroupVoteInitiatedEventData>()
-    val groupVoteInitiated: LiveData<GroupVoteInitiatedEventData> = _groupVoteInitiated
+    private val _groupVoteInitiated = MutableLiveData<GroupVoteInitiatedEventData?>()
+    val groupVoteInitiated: LiveData<GroupVoteInitiatedEventData?> = _groupVoteInitiated
 
     private val _groupVoteCast = MutableLiveData<Map<String, Any>>()
     val groupVoteCast: LiveData<Map<String, Any>> = _groupVoteCast
@@ -55,8 +55,8 @@ class WebSocketEventRepository(
     private val _roomCreated = MutableLiveData<Map<String, Any>>()
     val roomCreated: LiveData<Map<String, Any>> = _roomCreated
 
-    private val _roomMessageReceived = MutableLiveData<RoomMessageEventData>()
-    val roomMessageReceived: LiveData<RoomMessageEventData> = _roomMessageReceived
+    private val _roomMessageReceived = MutableLiveData<RoomMessageEventData?>()
+    val roomMessageReceived: LiveData<RoomMessageEventData?> = _roomMessageReceived
 
     private val _roomMessageDeleted = MutableLiveData<Map<String, String>>()
     val roomMessageDeleted: LiveData<Map<String, String>> = _roomMessageDeleted
@@ -76,8 +76,8 @@ class WebSocketEventRepository(
     private val _memberDemoted = MutableLiveData<Map<String, String>>()
     val memberDemoted: LiveData<Map<String, String>> = _memberDemoted
 
-    private val _mediaDownloadRequested = MutableLiveData<MediaDownloadRequestedEventData>()
-    val mediaDownloadRequested: LiveData<MediaDownloadRequestedEventData> = _mediaDownloadRequested
+    private val _mediaDownloadRequested = MutableLiveData<MediaDownloadRequestedEventData?>()
+    val mediaDownloadRequested: LiveData<MediaDownloadRequestedEventData?> = _mediaDownloadRequested
 
     private val _mediaDownloadApproved = MutableLiveData<Map<String, String>>()
     val mediaDownloadApproved: LiveData<Map<String, String>> = _mediaDownloadApproved
@@ -85,8 +85,8 @@ class WebSocketEventRepository(
     private val _mediaDownloadDenied = MutableLiveData<Map<String, String>>()
     val mediaDownloadDenied: LiveData<Map<String, String>> = _mediaDownloadDenied
 
-    private val _profileUpdated = MutableLiveData<UserProfileUpdatedEventData>()
-    val profileUpdated: LiveData<UserProfileUpdatedEventData> = _profileUpdated
+    private val _profileUpdated = MutableLiveData<UserProfileUpdatedEventData?>()
+    val profileUpdated: LiveData<UserProfileUpdatedEventData?> = _profileUpdated
 
     private val _userOnline = MutableLiveData<String>()
     val userOnline: LiveData<String> = _userOnline
