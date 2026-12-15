@@ -592,7 +592,6 @@ fun ModernSignUpCard(
                     displayName.isBlank() -> "Display name is required"
                     password.isBlank() -> "Password is required"
                     password.length < 8 -> "Password must be at least 8 characters"
-                    password.length > 15 -> "Password must be at most 15 characters"
                     !password.contains(Regex("[A-Za-z]")) -> "Password needs letters (a-z, A-Z)"
                     !password.contains(Regex("[0-9]")) -> "Password needs numbers (0-9)"
                     !password.contains(Regex("[@\$%^&*!]")) -> "Password needs special chars (@\$%^&*!)"
