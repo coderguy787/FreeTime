@@ -1127,12 +1127,20 @@ private fun GroupChatScreenBody(
                 content.contains(Regex("""^\[Media:\s*[^|\]]+\]""")) -> "public"
                 else -> "protected"
             }
+            val resolvedUsername = meta.optString("username", "")
+                .ifBlank { meta.optString("senderUsername", "") }
+                .ifBlank { meta.optString("displayName", "") }
+                .ifBlank { meta.optString("senderDisplayName", "") }
+            val resolvedDisplayName = meta.optString("displayName", "")
+                .ifBlank { meta.optString("senderDisplayName", "") }
+                .ifBlank { resolvedUsername }
             GroupMessage(
                 messageId = entity.messageId,
                 groupId = entity.chatId,
                 senderId = entity.senderId,
-                senderUsername = meta.optString("username", "").ifBlank { meta.optString("senderUsername", "") },
-                senderAvatar = meta.optString("avatar", "").takeIf { it.isNotBlank() && it != "null" },
+                senderUsername = resolvedUsername,
+                senderAvatar = meta.optString("avatar", "").takeIf { it.isNotBlank() && it != "null" }
+                    ?: meta.optString("senderAvatar", "").takeIf { it.isNotBlank() && it != "null" },
                 message = content,
                 timestamp = entity.timestamp.toString(),
                 mediaId = entity.mediaUrl?.takeIf { it.isNotBlank() } ?: extractedMediaId,
@@ -1142,7 +1150,7 @@ private fun GroupChatScreenBody(
                 replyToMessageId = entity.replyToMessageId,
                 replyToUsername = entity.replyToUsername,
                 replyToText = entity.replyToText,
-                senderDisplayName = meta.optString("displayName", "").ifBlank { meta.optString("senderDisplayName", "") },
+                senderDisplayName = resolvedDisplayName,
                 senderTags = tags,
                 senderIsAdmin = meta.optBoolean("isAdmin", meta.optBoolean("senderIsAdmin", false)),
                 senderIsModerator = meta.optBoolean("isModerator", meta.optBoolean("senderIsModerator", false)),
@@ -1160,6 +1168,21 @@ private fun GroupChatScreenBody(
     fun msgTs(msg: GroupMessage): Long =
         msg.timestamp.toLongOrNull() ?: runCatching { java.time.Instant.parse(msg.timestamp).toEpochMilli() }.getOrDefault(0L)
 
+    fun mergeGroupSenderMeta(preferred: GroupMessage, fallback: GroupMessage?): GroupMessage {
+        if (fallback == null) return preferred
+        val name = preferred.senderUsername.ifBlank { fallback.senderUsername.ifBlank { fallback.senderDisplayName } }
+        val display = preferred.senderDisplayName.ifBlank { fallback.senderDisplayName.ifBlank { fallback.senderUsername } }
+        return preferred.copy(
+            senderUsername = name,
+            senderDisplayName = display,
+            senderAvatar = preferred.senderAvatar?.takeIf { it.isNotBlank() && it != "null" } ?: fallback.senderAvatar,
+            senderTags = if (preferred.senderTags.isNotEmpty()) preferred.senderTags else fallback.senderTags,
+            senderIsAdmin = preferred.senderIsAdmin || fallback.senderIsAdmin,
+            senderIsModerator = preferred.senderIsModerator || fallback.senderIsModerator,
+            senderRole = preferred.senderRole?.takeIf { it.isNotBlank() } ?: fallback.senderRole
+        )
+    }
+
     fun dedupeGroupMessages(list: List<GroupMessage>, serverIds: Set<String> = emptySet()): List<GroupMessage> {
         val normalized = list
             .filter { it.senderId.isNotBlank() }
@@ -1172,9 +1195,17 @@ private fun GroupChatScreenBody(
             if (existing == null) {
                 byId[msg.messageId] = msg
             } else {
-                val existingScore = (if (existing.senderUsername.isNotBlank()) 2 else 0) + (if (existing.messageId in serverIds) 1 else 0)
-                val msgScore = (if (msg.senderUsername.isNotBlank()) 2 else 0) + (if (msg.messageId in serverIds) 1 else 0)
-                if (msgScore > existingScore) byId[msg.messageId] = msg
+                fun richness(m: GroupMessage): Int =
+                    (if (m.senderUsername.isNotBlank()) 2 else 0) +
+                    (if (m.senderDisplayName.isNotBlank()) 1 else 0) +
+                    (if (!m.senderAvatar.isNullOrBlank()) 1 else 0) +
+                    (if (m.messageId in serverIds) 1 else 0)
+                // Merge metadata so server/local complements are not lost.
+                val merged = mergeGroupSenderMeta(
+                    if (richness(msg) >= richness(existing)) msg else existing,
+                    if (richness(msg) >= richness(existing)) existing else msg
+                )
+                byId[msg.messageId] = merged
             }
         }
         val seen = mutableMapOf<String, Int>()
@@ -1191,14 +1222,17 @@ private fun GroupChatScreenBody(
                 val existingIsServer = out[existingIdx].messageId in serverIds
                 val closeInTime = kotlin.math.abs(msgTs(msg) - msgTs(out[existingIdx])) <= 60_000L
                 if (closeInTime && msgIsServer && !existingIsServer) {
-                    out[existingIdx] = msg
+                    out[existingIdx] = mergeGroupSenderMeta(msg, out[existingIdx])
                 } else if (closeInTime && !msgIsServer && existingIsServer) {
-                    // drop local echo in favor of server
+                    // drop local echo in favor of server, but keep any local sender meta
+                    out[existingIdx] = mergeGroupSenderMeta(out[existingIdx], msg)
                 } else if (closeInTime && msgIsServer == existingIsServer) {
-                    val existingRich = out[existingIdx].senderUsername.isNotBlank()
-                    val msgRich = msg.senderUsername.isNotBlank()
-                    if (msgRich && !existingRich) out[existingIdx] = msg
-                    // else keep existing; same-sender same-content close in time is likely duplicate
+                    val existingRich = out[existingIdx].senderUsername.isNotBlank() || out[existingIdx].senderDisplayName.isNotBlank()
+                    val msgRich = msg.senderUsername.isNotBlank() || msg.senderDisplayName.isNotBlank()
+                    out[existingIdx] = mergeGroupSenderMeta(
+                        if (msgRich && !existingRich) msg else out[existingIdx],
+                        if (msgRich && !existingRich) out[existingIdx] else msg
+                    )
                 } else {
                     out.add(msg)
                 }
@@ -1215,9 +1249,15 @@ private fun GroupChatScreenBody(
             } catch (_: Exception) { emptyList() }
             val result = apiService.getGroupMessages(groupId)
             result.onSuccess { apiMessages ->
-                val serverMessages = apiMessages.sortedBy { msgTs(it) }
+                val localAll = (messagesHolder.list + localMessages)
+                val localById = localAll.filter { it.messageId.isNotBlank() }.associateBy { it.messageId }
+                val serverMessages = apiMessages.sortedBy { msgTs(it) }.map { serverMsg ->
+                    // If server payload is missing sender identity (common for FCM/background-received
+                    // messages opened later), keep the locally cached sender meta.
+                    mergeGroupSenderMeta(serverMsg, localById[serverMsg.messageId])
+                }
                 val serverIds = serverMessages.map { it.messageId }.toHashSet()
-                val localOnly = (messagesHolder.list + localMessages).filter { local ->
+                val localOnly = localAll.filter { local ->
                     local.messageId.isNotBlank() && local.messageId !in serverIds
                 }
                 setMessages(dedupeGroupMessages(serverMessages + localOnly, serverIds))
@@ -1749,73 +1789,98 @@ private fun GroupChatScreenBody(
         val replyUsername = replyingToUsername
         val replyText = replyingToText
 
+        // Mark sending before launching to prevent double-send races across dispatchers/OEMs.
+        isSendingMessage = true
         messageText = ""
         replyingToMessageId = null
         replyingToUsername = ""
         replyingToText = ""
 
         coroutineScope.launch {
-            isSendingMessage = true
-            apiService.sendGroupMessage(groupId, text, replyToId).onSuccess {
-                val myName = loadedGroup.members.firstOrNull { m -> m.id == currentUserId || m.userId == currentUserId }?.name ?: ""
-                val msgWithReply = it.copy(
-                    senderId = it.senderId.ifBlank { currentUserId },
-                    senderUsername = it.senderUsername.ifBlank { myName },
-                    replyToMessageId = replyToId?.takeIf { id -> id.isNotEmpty() && id != "null" },
-                    replyToUsername = replyUsername?.takeIf { u -> u.isNotEmpty() && u != "null" },
-                    replyToText = replyText?.takeIf { t -> t.isNotEmpty() && t != "null" }
-                )
-                addOrUpdateMessage(msgWithReply)
-                try {
-                    val senderMeta = org.json.JSONObject().apply {
-                        put("username", msgWithReply.senderUsername)
-                        put("displayName", msgWithReply.senderDisplayName)
-                        put("avatar", msgWithReply.senderAvatar ?: "")
-                    }.toString()
-                    database.messageDao().insertMessage(
-                        com.freetime.app.data.local.database.MessageEntity(
-                            messageId = msgWithReply.messageId,
-                            chatId = msgWithReply.groupId.ifBlank { groupId },
-                            senderId = msgWithReply.senderId,
-                            contentEncrypted = encryptionManager.encrypt(msgWithReply.message, "${msgWithReply.groupId.ifBlank { groupId }}:${msgWithReply.senderId}"),
-                            timestamp = msgWithReply.timestamp.toLongOrNull() ?: System.currentTimeMillis(),
-                            isRead = true,
-                            syncState = "synced",
-                            replyToMessageId = msgWithReply.replyToMessageId,
-                            replyToUsername = msgWithReply.replyToUsername,
-                            replyToText = msgWithReply.replyToText,
-                            senderMeta = senderMeta
-                        )
+            try {
+                val result = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                    apiService.sendGroupMessage(groupId, text, replyToId)
+                } ?: Result.failure(Exception("Send timed out"))
+                result.onSuccess {
+                    val myName = loadedGroup.members.firstOrNull { m -> m.id == currentUserId || m.userId == currentUserId }?.name ?: ""
+                    val msgWithReply = it.copy(
+                        senderId = it.senderId.ifBlank { currentUserId },
+                        senderUsername = it.senderUsername.ifBlank { myName },
+                        replyToMessageId = replyToId?.takeIf { id -> id.isNotEmpty() && id != "null" },
+                        replyToUsername = replyUsername?.takeIf { u -> u.isNotEmpty() && u != "null" },
+                        replyToText = replyText?.takeIf { t -> t.isNotEmpty() && t != "null" }
                     )
-                } catch (_: Exception) { }
-                try {
-                    val localDb = try {
-                        database.messageDao().getMessagesByChatIdSync(groupId, 200).mapNotNull { localEntityToGroupMessage(it) }
-                    } catch (_: Exception) { emptyList() }
-                    val r = apiService.getGroupMessages(groupId)
-                    r.onSuccess { apiMsgs ->
-                        val serverMsgs = apiMsgs.sortedBy { msgTs(it) }
-                        val serverIds = serverMsgs.map { it.messageId }.toHashSet()
-                        val localOnly = (messagesHolder.list + localDb + listOf(msgWithReply)).filter { local ->
-                            local.messageId.isNotBlank() && local.messageId !in serverIds
-                        }
-                        setMessages(dedupeGroupMessages(serverMsgs + localOnly, serverIds))
-                    }.onFailure {
-                        val merged = dedupeGroupMessages(messagesHolder.list + localDb + listOf(msgWithReply))
-                        setMessages(merged)
-                    }
-                } catch (_: Exception) {
                     addOrUpdateMessage(msgWithReply)
+                    try {
+                        val senderMeta = org.json.JSONObject().apply {
+                            put("username", msgWithReply.senderUsername)
+                            put("displayName", msgWithReply.senderDisplayName)
+                            put("avatar", msgWithReply.senderAvatar ?: "")
+                        }.toString()
+                        database.messageDao().insertMessage(
+                            com.freetime.app.data.local.database.MessageEntity(
+                                messageId = msgWithReply.messageId,
+                                chatId = msgWithReply.groupId.ifBlank { groupId },
+                                senderId = msgWithReply.senderId,
+                                contentEncrypted = encryptionManager.encrypt(msgWithReply.message, "${msgWithReply.groupId.ifBlank { groupId }}:${msgWithReply.senderId}"),
+                                timestamp = msgWithReply.timestamp.toLongOrNull() ?: System.currentTimeMillis(),
+                                isRead = true,
+                                syncState = "synced",
+                                replyToMessageId = msgWithReply.replyToMessageId,
+                                replyToUsername = msgWithReply.replyToUsername,
+                                replyToText = msgWithReply.replyToText,
+                                senderMeta = senderMeta
+                            )
+                        )
+                    } catch (_: Exception) { }
+
+                    // Let the user send the next message immediately; refresh history in background.
+                    isSendingMessage = false
+                    coroutineScope.launch {
+                        try {
+                            val localDb = try {
+                                withContext(Dispatchers.IO) {
+                                    database.messageDao().getMessagesByChatIdSync(groupId, 200).mapNotNull { localEntityToGroupMessage(it) }
+                                }
+                            } catch (_: Exception) { emptyList() }
+                            val r = withContext(Dispatchers.IO) { apiService.getGroupMessages(groupId) }
+                            r.onSuccess { apiMsgs ->
+                                val localAll = (messagesHolder.list + localDb + listOf(msgWithReply))
+                                val localById = localAll.filter { m -> m.messageId.isNotBlank() }.associateBy { m -> m.messageId }
+                                val serverMsgs = apiMsgs.sortedBy { msgTs(it) }.map { serverMsg ->
+                                    mergeGroupSenderMeta(serverMsg, localById[serverMsg.messageId])
+                                }
+                                val serverIds = serverMsgs.map { m -> m.messageId }.toHashSet()
+                                val localOnly = localAll.filter { local ->
+                                    local.messageId.isNotBlank() && local.messageId !in serverIds
+                                }
+                                setMessages(dedupeGroupMessages(serverMsgs + localOnly, serverIds))
+                            }.onFailure {
+                                val merged = dedupeGroupMessages(messagesHolder.list + localDb + listOf(msgWithReply))
+                                setMessages(merged)
+                            }
+                        } catch (_: Exception) {
+                            // Keep the optimistic/server-confirmed message already shown.
+                        }
+                    }
+                }.onFailure {
+                    errorMessage = "Failed to send: ${it.message}"
+                    Toast.makeText(context, "Failed to send: ${it.message}", Toast.LENGTH_SHORT).show()
+                    messageText = text
+                    replyingToMessageId = replyToId
+                    replyingToUsername = replyUsername
+                    replyingToText = replyText
                 }
-            }.onFailure {
-                errorMessage = "Failed to send: ${it.message}"
-                Toast.makeText(context, "Failed to send: ${it.message}", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                errorMessage = "Failed to send: ${e.message}"
+                Toast.makeText(context, "Failed to send: ${e.message}", Toast.LENGTH_SHORT).show()
                 messageText = text
                 replyingToMessageId = replyToId
                 replyingToUsername = replyUsername
                 replyingToText = replyText
+            } finally {
+                isSendingMessage = false
             }
-            isSendingMessage = false
         }
     }
 
@@ -1851,66 +1916,84 @@ private fun GroupChatScreenBody(
         if (isSendingMessage || sticker.id.isBlank()) return
         if (blockWhileOffline("Group stickers")) return
         val content = "[Sticker: ${sticker.id}] ${sticker.emoji}".trim()
+        // Mark sending before launching to prevent double-send/race lockouts.
         isSendingMessage = true
         coroutineScope.launch {
-            apiService.sendGroupMessage(
-                groupId = groupId,
-                content = content,
-                stickerId = sticker.id,
-                packId = sticker.packId,
-                stickerEmoji = sticker.emoji
-            ).onSuccess { sent ->
-                val myName = loadedGroup.members.firstOrNull { m -> m.id == currentUserId || m.userId == currentUserId }?.name ?: ""
-                val msg = sent.copy(
-                    senderId = sent.senderId.ifBlank { currentUserId },
-                    senderUsername = sent.senderUsername.ifBlank { myName },
-                    stickerId = sent.stickerId ?: sticker.id,
-                    packId = sent.packId ?: sticker.packId,
-                    stickerEmoji = sent.stickerEmoji ?: sticker.emoji
-                )
-                addOrUpdateMessage(msg)
-                try {
-                    val senderMeta = org.json.JSONObject().apply {
-                        put("username", msg.senderUsername)
-                        put("displayName", msg.senderDisplayName)
-                        put("avatar", msg.senderAvatar ?: "")
-                    }.toString()
-                    database.messageDao().insertMessage(
-                        com.freetime.app.data.local.database.MessageEntity(
-                            messageId = msg.messageId,
-                            chatId = msg.groupId.ifBlank { groupId },
-                            senderId = msg.senderId,
-                            contentEncrypted = encryptionManager.encrypt(msg.message, "${msg.groupId.ifBlank { groupId }}:${msg.senderId}"),
-                            timestamp = msg.timestamp.toLongOrNull() ?: System.currentTimeMillis(),
-                            isRead = true,
-                            syncState = "synced",
-                            senderMeta = senderMeta
-                        )
+            try {
+                val result = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                    apiService.sendGroupMessage(
+                        groupId = groupId,
+                        content = content,
+                        stickerId = sticker.id,
+                        packId = sticker.packId,
+                        stickerEmoji = sticker.emoji
                     )
-                } catch (_: Exception) { }
-                try {
-                    val localDb = try {
-                        database.messageDao().getMessagesByChatIdSync(groupId, 200).mapNotNull { localEntityToGroupMessage(it) }
-                    } catch (_: Exception) { emptyList() }
-                    val r = apiService.getGroupMessages(groupId)
-                    r.onSuccess { apiMsgs ->
-                        val serverMsgs = apiMsgs.sortedBy { msgTs(it) }
-                        val serverIds = serverMsgs.map { it.messageId }.toHashSet()
-                        val localOnly = (messagesHolder.list + localDb + listOf(msg)).filter { local ->
-                            local.messageId.isNotBlank() && local.messageId !in serverIds
-                        }
-                        setMessages(dedupeGroupMessages(serverMsgs + localOnly, serverIds))
-                    }.onFailure {
-                        setMessages(dedupeGroupMessages(messagesHolder.list + localDb + listOf(msg)))
-                    }
-                } catch (_: Exception) {
+                } ?: Result.failure(Exception("Send timed out"))
+                result.onSuccess { sent ->
+                    val myName = loadedGroup.members.firstOrNull { m -> m.id == currentUserId || m.userId == currentUserId }?.name ?: ""
+                    val msg = sent.copy(
+                        senderId = sent.senderId.ifBlank { currentUserId },
+                        senderUsername = sent.senderUsername.ifBlank { myName },
+                        stickerId = sent.stickerId ?: sticker.id,
+                        packId = sent.packId ?: sticker.packId,
+                        stickerEmoji = sent.stickerEmoji ?: sticker.emoji
+                    )
                     addOrUpdateMessage(msg)
+                    try {
+                        val senderMeta = org.json.JSONObject().apply {
+                            put("username", msg.senderUsername)
+                            put("displayName", msg.senderDisplayName)
+                            put("avatar", msg.senderAvatar ?: "")
+                        }.toString()
+                        database.messageDao().insertMessage(
+                            com.freetime.app.data.local.database.MessageEntity(
+                                messageId = msg.messageId,
+                                chatId = msg.groupId.ifBlank { groupId },
+                                senderId = msg.senderId,
+                                contentEncrypted = encryptionManager.encrypt(msg.message, "${msg.groupId.ifBlank { groupId }}:${msg.senderId}"),
+                                timestamp = msg.timestamp.toLongOrNull() ?: System.currentTimeMillis(),
+                                isRead = true,
+                                syncState = "synced",
+                                senderMeta = senderMeta
+                            )
+                        )
+                    } catch (_: Exception) { }
+
+                    isSendingMessage = false
+                    coroutineScope.launch {
+                        try {
+                            val localDb = try {
+                                withContext(Dispatchers.IO) {
+                                    database.messageDao().getMessagesByChatIdSync(groupId, 200).mapNotNull { localEntityToGroupMessage(it) }
+                                }
+                            } catch (_: Exception) { emptyList() }
+                            val r = withContext(Dispatchers.IO) { apiService.getGroupMessages(groupId) }
+                            r.onSuccess { apiMsgs ->
+                                val localAll = (messagesHolder.list + localDb + listOf(msg))
+                                val localById = localAll.filter { m -> m.messageId.isNotBlank() }.associateBy { m -> m.messageId }
+                                val serverMsgs = apiMsgs.sortedBy { msgTs(it) }.map { serverMsg ->
+                                    mergeGroupSenderMeta(serverMsg, localById[serverMsg.messageId])
+                                }
+                                val serverIds = serverMsgs.map { m -> m.messageId }.toHashSet()
+                                val localOnly = localAll.filter { local ->
+                                    local.messageId.isNotBlank() && local.messageId !in serverIds
+                                }
+                                setMessages(dedupeGroupMessages(serverMsgs + localOnly, serverIds))
+                            }.onFailure {
+                                setMessages(dedupeGroupMessages(messagesHolder.list + localDb + listOf(msg)))
+                            }
+                        } catch (_: Exception) { }
+                    }
+                }.onFailure { error ->
+                    errorMessage = "Failed to send sticker: ${error.message}"
+                    Toast.makeText(context, "Failed to send sticker: ${error.message}", Toast.LENGTH_SHORT).show()
                 }
-            }.onFailure { error ->
-                errorMessage = "Failed to send sticker: ${error.message}"
-                Toast.makeText(context, "Failed to send sticker: ${error.message}", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                errorMessage = "Failed to send sticker: ${e.message}"
+                Toast.makeText(context, "Failed to send sticker: ${e.message}", Toast.LENGTH_SHORT).show()
+            } finally {
+                isSendingMessage = false
             }
-            isSendingMessage = false
         }
     }
 
@@ -3092,6 +3175,7 @@ fun GroupMessagesTab(
                         colors = CheckboxDefaults.colors(checkedColor = Color(0xFF9D4EDD))
                     )
                 }
+                val senderLabel = msg.senderDisplayName.ifBlank { msg.senderUsername.ifBlank { "Unknown" } }
                 if (!isMe && msg.senderId != "__SYSTEM__") {
                     Box(
                         Modifier
@@ -3101,7 +3185,7 @@ fun GroupMessagesTab(
                             .border(1.dp, Color(0xFF9D4EDD), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(msg.senderUsername.firstOrNull()?.toString() ?: "?", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(senderLabel.firstOrNull()?.toString() ?: "?", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         val senderAvatarUrl = resolveAvatarUrl(msg.senderAvatar)
                         if (!senderAvatarUrl.isNullOrEmpty()) {
                             AsyncImage(
@@ -3110,7 +3194,7 @@ fun GroupMessagesTab(
                                     .apply { if (token.isNotBlank()) addHeader("Authorization", "Bearer $token") }
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = msg.senderUsername,
+                                contentDescription = senderLabel,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().clip(CircleShape)
                             )
@@ -3122,7 +3206,7 @@ fun GroupMessagesTab(
                     horizontalAlignment = if (isMe) Alignment.End else Alignment.Start
                 ) {
                 if (!isMe && msg.senderId != "__SYSTEM__") {
-                    Text(msg.senderUsername, color = getUsernameColorGroup(msg.senderTags, msg.senderIsAdmin, msg.senderIsModerator, msg.senderRole), fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp))
+                    Text(senderLabel, color = getUsernameColorGroup(msg.senderTags, msg.senderIsAdmin, msg.senderIsModerator, msg.senderRole), fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp))
                 }
                 val groupStickerId = msg.stickerId?.takeIf { it.isNotBlank() }
                     ?: stickerIdFromContent(msg.message ?: "")

@@ -279,11 +279,21 @@ class EnhancedFirebaseMessagingService : FirebaseMessagingService() {
                 val database = com.freetime.app.data.local.database.FreeTimeDatabase.getInstance(this@EnhancedFirebaseMessagingService)
                 val encryptionManager = com.freetime.app.data.local.encryption.EncryptionManager(this@EnhancedFirebaseMessagingService)
                 val encryptedContent = encryptionManager.encrypt(messageText, "${groupId}:${senderId}")
+                val resolvedUsername = (data["senderUsername"] ?: data["sender_username"] ?: "").ifBlank { senderName }
+                val resolvedAvatar = senderAvatar
+                    ?: data["senderAvatarUrl"]
+                    ?: data["sender_avatar_url"]
+                    ?: data["avatar"]
+                    ?: ""
                 val senderMeta = org.json.JSONObject().apply {
-                    put("username", data["senderUsername"] ?: data["sender_username"] ?: "")
+                    put("username", resolvedUsername)
                     put("displayName", senderName)
-                    put("avatar", senderAvatar ?: "")
+                    put("avatar", resolvedAvatar)
                     put("groupName", groupName)
+                    put("tags", org.json.JSONArray())
+                    put("isAdmin", false)
+                    put("isModerator", false)
+                    put("role", data["senderRole"] ?: data["role"] ?: "")
                 }.toString()
                 val entity = com.freetime.app.data.local.database.MessageEntity(
                     messageId = messageId ?: java.util.UUID.randomUUID().toString(),
