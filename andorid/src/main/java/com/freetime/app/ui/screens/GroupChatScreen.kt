@@ -26,6 +26,7 @@ import androidx.compose.material3.*
 import com.freetime.app.ui.components.telegram.Button
 import com.freetime.app.ui.components.telegram.TextButton
 import com.freetime.app.ui.components.telegram.IconButton
+import com.freetime.app.ui.screens.components.EmptyChatMessage
 import com.freetime.app.ui.screens.components.GroupMessageInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -1105,16 +1106,26 @@ private fun GroupChatScreenBody(
 
     fun localEntityToGroupMessage(entity: com.freetime.app.data.local.database.MessageEntity): GroupMessage? {
         return try {
+            if (entity.senderId.isBlank()) return null
             val content = try {
                 encryptionManager.decrypt(entity.contentEncrypted, "${entity.chatId}:${entity.senderId}")
             } catch (_: Exception) {
                 entity.contentEncrypted
             }
+            if (content.isBlank() && entity.mediaUrl.isNullOrBlank() && entity.mediaType.isNullOrBlank()) return null
             val meta = try { org.json.JSONObject(entity.senderMeta.ifBlank { "{}" }) } catch (_: Exception) { org.json.JSONObject() }
             val tags = mutableListOf<String>()
             val tagsArr = meta.optJSONArray("tags")
             if (tagsArr != null) {
                 for (i in 0 until tagsArr.length()) tags.add(tagsArr.optString(i))
+            }
+            val extractedMediaId = extractMediaIdFromContent(content)
+            val inferredShareMode = when {
+                meta.optString("mediaShareMode", "").isNotBlank() && meta.optString("mediaShareMode", "") != "null" ->
+                    meta.optString("mediaShareMode", "")
+                content.contains(Regex("""^\[Media:\s*[^|\]]+\|[^\]]+\]""")) -> "protected"
+                content.contains(Regex("""^\[Media:\s*[^|\]]+\]""")) -> "public"
+                else -> "protected"
             }
             GroupMessage(
                 messageId = entity.messageId,
@@ -1124,9 +1135,9 @@ private fun GroupChatScreenBody(
                 senderAvatar = meta.optString("avatar", "").takeIf { it.isNotBlank() && it != "null" },
                 message = content,
                 timestamp = entity.timestamp.toString(),
-                mediaId = entity.mediaUrl?.takeIf { it.isNotBlank() },
+                mediaId = entity.mediaUrl?.takeIf { it.isNotBlank() } ?: extractedMediaId,
                 mediaType = entity.mediaType,
-                mediaName = entity.mediaName,
+                mediaName = entity.mediaName ?: extractMediaNameFromContent(content),
                 reactions = emptyMap(),
                 replyToMessageId = entity.replyToMessageId,
                 replyToUsername = entity.replyToUsername,
@@ -1135,7 +1146,11 @@ private fun GroupChatScreenBody(
                 senderTags = tags,
                 senderIsAdmin = meta.optBoolean("isAdmin", meta.optBoolean("senderIsAdmin", false)),
                 senderIsModerator = meta.optBoolean("isModerator", meta.optBoolean("senderIsModerator", false)),
-                senderRole = meta.optString("role", "").takeIf { it.isNotBlank() && it != "null" }
+                senderRole = meta.optString("role", "").takeIf { it.isNotBlank() && it != "null" },
+                stickerId = meta.optString("stickerId", "").takeIf { it.isNotBlank() && it != "null" } ?: entity.mediaUrl?.takeIf { content.startsWith("[Sticker]") },
+                packId = meta.optString("packId", "").takeIf { it.isNotBlank() && it != "null" },
+                stickerEmoji = meta.optString("stickerEmoji", "").takeIf { it.isNotBlank() && it != "null" },
+                mediaShareMode = inferredShareMode
             )
         } catch (_: Exception) {
             null
@@ -1146,15 +1161,27 @@ private fun GroupChatScreenBody(
         msg.timestamp.toLongOrNull() ?: runCatching { java.time.Instant.parse(msg.timestamp).toEpochMilli() }.getOrDefault(0L)
 
     fun dedupeGroupMessages(list: List<GroupMessage>, serverIds: Set<String> = emptySet()): List<GroupMessage> {
-        val normalized = list.map { msg ->
-            if (msg.messageId.isBlank()) msg.copy(messageId = "local_${msg.senderId}_${msgTs(msg)}_${msg.message.hashCode()}") else msg
+        val normalized = list
+            .filter { it.senderId.isNotBlank() }
+            .map { msg ->
+                if (msg.messageId.isBlank()) msg.copy(messageId = "local_${msg.senderId}_${msgTs(msg)}_${msg.message.hashCode()}") else msg
+            }
+        val byId = linkedMapOf<String, GroupMessage>()
+        for (msg in normalized) {
+            val existing = byId[msg.messageId]
+            if (existing == null) {
+                byId[msg.messageId] = msg
+            } else {
+                val existingScore = (if (existing.senderUsername.isNotBlank()) 2 else 0) + (if (existing.messageId in serverIds) 1 else 0)
+                val msgScore = (if (msg.senderUsername.isNotBlank()) 2 else 0) + (if (msg.messageId in serverIds) 1 else 0)
+                if (msgScore > existingScore) byId[msg.messageId] = msg
+            }
         }
-        val byId = normalized.distinctBy { it.messageId }
         val seen = mutableMapOf<String, Int>()
         val out = mutableListOf<GroupMessage>()
-        for (msg in byId.sortedBy { msgTs(it) }) {
+        for (msg in byId.values.sortedBy { msgTs(it) }) {
             val bucket = msgTs(msg) / 120_000L
-            val key = "${msg.senderId}|${msg.message.trim()}|$bucket"
+            val key = "${msg.senderId}|${msg.message.trim()}|$bucket|${msg.replyToMessageId.orEmpty()}"
             val existingIdx = seen[key]
             if (existingIdx == null) {
                 seen[key] = out.size
@@ -1162,12 +1189,16 @@ private fun GroupChatScreenBody(
             } else {
                 val msgIsServer = msg.messageId in serverIds
                 val existingIsServer = out[existingIdx].messageId in serverIds
-                // Collapse only likely local-echo vs server (same content+sender, close in time). Keep legit repeats.
                 val closeInTime = kotlin.math.abs(msgTs(msg) - msgTs(out[existingIdx])) <= 60_000L
-                if (msgIsServer && !existingIsServer && closeInTime) {
+                if (closeInTime && msgIsServer && !existingIsServer) {
                     out[existingIdx] = msg
-                } else if (!msgIsServer && existingIsServer && closeInTime) {
+                } else if (closeInTime && !msgIsServer && existingIsServer) {
                     // drop local echo in favor of server
+                } else if (closeInTime && msgIsServer == existingIsServer) {
+                    val existingRich = out[existingIdx].senderUsername.isNotBlank()
+                    val msgRich = msg.senderUsername.isNotBlank()
+                    if (msgRich && !existingRich) out[existingIdx] = msg
+                    // else keep existing; same-sender same-content close in time is likely duplicate
                 } else {
                     out.add(msg)
                 }
@@ -1228,6 +1259,34 @@ private fun GroupChatScreenBody(
             }
             kotlinx.coroutines.delay(5000)
         }
+    }
+
+    // Pull any pending download requests so the owner can accept/decline even if
+    // the realtime event was missed (app was closed or another screen was open).
+    LaunchedEffect(groupId, reloadTrigger, messages.size) {
+        if (messages.isEmpty()) return@LaunchedEffect
+        try {
+            val pending = apiService.getPendingMediaDownloadRequests().getOrNull().orEmpty()
+            if (pending.isEmpty()) return@LaunchedEffect
+            updateMessages { list ->
+                list.map { msg ->
+                    val msgMedia = msg.mediaId ?: extractMediaIdFromContent(msg.message)
+                    if (msgMedia.isNullOrBlank()) return@map msg
+                    val matching = pending.filter { it.mediaId == msgMedia }
+                    if (matching.isEmpty()) return@map msg
+                    val existing = msg.pendingRequests.map { it.requestId }.toSet()
+                    val toAdd = matching.filter { it.requestId !in existing }.map {
+                        com.freetime.app.services.WebSocketManager.MediaDownloadRequestData(
+                            requestId = it.requestId,
+                            mediaId = it.mediaId ?: msgMedia,
+                            requesterId = it.requesterId ?: "",
+                            requesterName = it.requesterName
+                        )
+                    }
+                    if (toAdd.isEmpty()) msg else msg.copy(pendingRequests = msg.pendingRequests + toAdd)
+                }
+            }
+        } catch (_: Exception) { }
     }
 
     // Poll for group members' online status every 15 seconds
@@ -1292,13 +1351,19 @@ private fun GroupChatScreenBody(
             override fun onGroupMessage(message: com.freetime.app.services.WebSocketManager.GroupMessageData) {
                 coroutineScope.launch(Dispatchers.Main) {
                     if (message.groupId == groupId && message.senderId != currentUserId) {
-                        val mediaIdRegex = """^\[Media: ([^|\]]+)(?:\|[^\]]*)?\]""".toRegex()
+                        val mediaIdRegex = """^\[Media: ([^|\]]+)(?:\|([^\]]*))?\]""".toRegex()
                         val mediaMatch = mediaIdRegex.find(message.content)
                         val extractedMediaId = mediaMatch?.groupValues?.get(1)
+                        val extractedKey = mediaMatch?.groupValues?.getOrNull(2)?.takeIf { it.isNotBlank() }
 
                         var extractedMediaName: String? = null
                         var extractedMediaType: String? = null
-                        var extractedShareMode: String = message.mediaShareMode ?: if (mediaMatch != null && mediaMatch.groupValues.getOrNull(2).isNullOrEmpty()) "public" else "protected"
+                        var extractedShareMode: String = when {
+                            !message.mediaShareMode.isNullOrBlank() && message.mediaShareMode != "null" -> message.mediaShareMode
+                            extractedKey != null -> "protected"
+                            mediaMatch != null -> "public"
+                            else -> "protected"
+                        }
 
                         if (extractedMediaId != null) {
                             extractedMediaName = message.content.substringAfter("] ").takeIf { it.isNotEmpty() }
@@ -1347,6 +1412,10 @@ private fun GroupChatScreenBody(
                                 put("isAdmin", newMsg.senderIsAdmin)
                                 put("isModerator", newMsg.senderIsModerator)
                                 put("role", newMsg.senderRole ?: "")
+                                put("mediaShareMode", newMsg.mediaShareMode ?: "")
+                                put("stickerId", newMsg.stickerId ?: "")
+                                put("packId", newMsg.packId ?: "")
+                                put("stickerEmoji", newMsg.stickerEmoji ?: "")
                             }.toString()
                             val entity = com.freetime.app.data.local.database.MessageEntity(
                                 messageId = newMsg.messageId,
@@ -1359,6 +1428,7 @@ private fun GroupChatScreenBody(
                                 replyToMessageId = newMsg.replyToMessageId,
                                 replyToUsername = newMsg.replyToUsername,
                                 replyToText = newMsg.replyToText,
+                                mediaUrl = newMsg.mediaId,
                                 mediaType = newMsg.mediaType,
                                 mediaName = newMsg.mediaName,
                                 senderMeta = senderMeta
@@ -1523,10 +1593,14 @@ private fun GroupChatScreenBody(
                     var attached = false
                     updateMessages { list ->
                         list.map { msg ->
-                            if (!data.mediaId.isNullOrEmpty() && msg.mediaId == data.mediaId) {
+                            val contentMediaId = extractMediaIdFromContent(msg.message)
+                            val matches = !data.mediaId.isNullOrEmpty() && (msg.mediaId == data.mediaId || contentMediaId == data.mediaId)
+                            if (matches) {
                                 attached = true
                                 android.util.Log.d("FREETIME_GROUP_MEDIA", " Attached request to message: ${msg.messageId}")
-                                msg.copy(pendingRequests = msg.pendingRequests + data)
+                                if (msg.pendingRequests.none { it.requestId == data.requestId }) {
+                                    msg.copy(pendingRequests = msg.pendingRequests + data)
+                                } else msg
                             } else msg
                         }
                     }
@@ -1546,8 +1620,11 @@ private fun GroupChatScreenBody(
                                     coroutineScope.launch(Dispatchers.Main) {
                                         updateMessages { list ->
                                             list.map { msg ->
-                                                if (msg.mediaId == resolvedMediaId) {
-                                                    msg.copy(pendingRequests = msg.pendingRequests + dataCopy.copy(mediaId = resolvedMediaId))
+                                                val contentMediaId = extractMediaIdFromContent(msg.message)
+                                                if (msg.mediaId == resolvedMediaId || contentMediaId == resolvedMediaId) {
+                                                    if (msg.pendingRequests.none { it.requestId == requestIdToResolve }) {
+                                                        msg.copy(pendingRequests = msg.pendingRequests + dataCopy.copy(mediaId = resolvedMediaId))
+                                                    } else msg
                                                 } else msg
                                             }
                                         }
@@ -1569,7 +1646,8 @@ private fun GroupChatScreenBody(
                     mediaDownloadApprovals = mediaDownloadApprovals + (data.mediaId to data)
                     updateMessages { list ->
                         list.map { msg ->
-                            if (msg.mediaId == data.mediaId) {
+                            val contentMediaId = extractMediaIdFromContent(msg.message)
+                            if (msg.mediaId == data.mediaId || contentMediaId == data.mediaId) {
                                 msg.copy(pendingRequests = msg.pendingRequests.filterNot { it.requestId == data.requestId })
                             } else msg
                         }
@@ -1593,7 +1671,8 @@ private fun GroupChatScreenBody(
                 coroutineScope.launch(Dispatchers.Main) {
                     updateMessages { list ->
                         list.map { msg ->
-                            if (msg.mediaId == data.mediaId) {
+                            val contentMediaId = extractMediaIdFromContent(msg.message)
+                            if (msg.mediaId == data.mediaId || contentMediaId == data.mediaId) {
                                 msg.copy(pendingRequests = msg.pendingRequests.filterNot { it.requestId == data.requestId })
                             } else msg
                         }
@@ -2962,11 +3041,19 @@ fun GroupMessagesTab(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (messages.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = if (errorMessage.isNotBlank()) errorMessage else "No messages yet",
-                    color = if (errorMessage.isNotBlank()) Color(0xFFFF6B6B) else Color.Gray,
-                    fontSize = 14.sp
+            if (errorMessage.isNotBlank()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = errorMessage,
+                        color = Color(0xFFFF6B6B),
+                        fontSize = 14.sp
+                    )
+                }
+            } else {
+                EmptyChatMessage(
+                    mascotVisible = true,
+                    mascotRes = com.freetime.app.R.drawable.hello,
+                    subtitle = "Start the group conversation"
                 )
             }
         }
@@ -3117,36 +3204,104 @@ fun GroupMessagesTab(
                             if (isPublicMedia && isImage) {
                                 val imageUrl = "${com.freetime.app.BuildConfig.MAIN_SERVER_URL.trimEnd('/')}/api/media/$messageMediaId/download"
                                 Log.d("GROUP_CHAT_IMAGE", "Loading public image URL: $imageUrl, token present: ${!token.isNullOrEmpty()}")
-                                coil.compose.AsyncImage(
-                                    model = coil.request.ImageRequest.Builder(context)
-                                        .data(imageUrl)
-                                        .addHeader("Authorization", "Bearer $token")
-                                        .crossfade(true)
-                                        .size(800)
-                                        .build(),
-                                    contentDescription = extractMediaNameFromContent(msg.message) ?: "image",
+                                Box {
+                                    coil.compose.AsyncImage(
+                                        model = coil.request.ImageRequest.Builder(context)
+                                            .data(imageUrl)
+                                            .addHeader("Authorization", "Bearer $token")
+                                            .crossfade(true)
+                                            .size(800)
+                                            .build(),
+                                        contentDescription = extractMediaNameFromContent(msg.message) ?: "image",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 300.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                coroutineScope.launch(Dispatchers.IO) {
+                                                    coroutineScope.launch(Dispatchers.Main) {
+                                                        Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                    FreeTimeApiService(context).downloadAndSavePublicMedia(
+                                                        mediaId = messageMediaId,
+                                                        fileName = resolvedMediaName ?: "image.jpg",
+                                                        mediaType = effectiveMediaType ?: "image",
+                                                        token = token
+                                                    ).onSuccess {
+                                                        coroutineScope.launch(Dispatchers.Main) {
+                                                            Toast.makeText(context, "Saved to Downloads", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }.onFailure { e ->
+                                                        coroutineScope.launch(Dispatchers.Main) {
+                                                            Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                        onError = { state ->
+                                            Log.e("GROUP_CHAT_IMAGE", "Image load error: ${state.result.throwable?.message}")
+                                        }
+                                    )
+                                    // small download hint
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(6.dp)
+                                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    ) {
+                                        Text("Tap to save", color = Color.White, fontSize = 9.sp)
+                                    }
+                                }
+                            } else if (isPublicMedia) {
+                                val fileLabel = resolvedMediaName ?: if (isVideo) "video" else "file"
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = 300.dp)
-                                        .clip(RoundedCornerShape(8.dp)),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                                    onError = { state ->
-                                        Log.e("GROUP_CHAT_IMAGE", "Image load error: ${state.result.throwable?.message}")
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color.Black.copy(alpha = 0.25f))
+                                        .clickable {
+                                            coroutineScope.launch(Dispatchers.IO) {
+                                                coroutineScope.launch(Dispatchers.Main) {
+                                                    Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
+                                                }
+                                                FreeTimeApiService(context).downloadAndSavePublicMedia(
+                                                    mediaId = messageMediaId,
+                                                    fileName = resolvedMediaName ?: fileLabel,
+                                                    mediaType = effectiveMediaType ?: "document",
+                                                    token = token
+                                                ).onSuccess {
+                                                    coroutineScope.launch(Dispatchers.Main) {
+                                                        Toast.makeText(context, "Saved to Downloads", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }.onFailure { e ->
+                                                    coroutineScope.launch(Dispatchers.Main) {
+                                                        Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = when {
+                                            isVideo -> Icons.Default.Videocam
+                                            effectiveMediaType == "audio" -> Icons.Default.AudioFile
+                                            else -> Icons.Default.InsertDriveFile
+                                        },
+                                        contentDescription = null,
+                                        tint = LocalDisplaySettings.current.getAccentColor(),
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(fileLabel, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text("Public file - tap to download", color = Color.LightGray, fontSize = 10.sp)
                                     }
-                                )
-                            } else if (isPublicMedia) {
-                                val fileLabel = when {
-                                    isVideo -> " Video: ${resolvedMediaName ?: "video"}"
-                                    resolvedMediaName != null -> " File: $resolvedMediaName"
-                                    else -> " File"
+                                    Icon(Icons.Default.Download, contentDescription = "Download", tint = LocalDisplaySettings.current.getAccentColor(), modifier = Modifier.size(20.dp))
                                 }
-                                Text(
-                                    text = fileLabel,
-                                    color = LocalDisplaySettings.current.getAccentColor(),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
                             } else {
                                 Box(
                                     modifier = Modifier
