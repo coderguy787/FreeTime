@@ -14,6 +14,7 @@ data class InAppNotification(
     val time: Long = System.currentTimeMillis(),
     val senderId: String = "",
     val inviteId: String = "",
+    val chatId: String = "",
     val isRead: Boolean = false
 )
 
@@ -90,6 +91,7 @@ object InAppNotificationStore {
                 put("time", n.time)
                 put("senderId", n.senderId)
                 put("inviteId", n.inviteId)
+                put("chatId", n.chatId)
                 put("isRead", n.isRead)
             })
         }
@@ -112,6 +114,7 @@ object InAppNotificationStore {
                     time = obj.optLong("time", System.currentTimeMillis()),
                     senderId = obj.optString("senderId", ""),
                     inviteId = obj.optString("inviteId", ""),
+                    chatId = obj.optString("chatId", ""),
                     isRead = obj.optBoolean("isRead", false)
                 ))
             }

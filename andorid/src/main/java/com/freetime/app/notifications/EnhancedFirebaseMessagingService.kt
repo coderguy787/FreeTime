@@ -344,7 +344,8 @@ class EnhancedFirebaseMessagingService : FirebaseMessagingService() {
                         type = "groupMessage",
                         title = "$senderName in $groupName",
                         description = ChatUtils.notificationPreview(messageText),
-                        senderId = senderId
+                        senderId = senderId,
+                        chatId = groupId
                     )
                 )
 

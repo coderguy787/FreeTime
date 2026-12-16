@@ -180,6 +180,7 @@ fun ModernHomeScreen(
     var isLoadingGroups by remember { mutableStateOf(false) }
     var groupsRefreshKey by remember { mutableStateOf(0) }
     var groupUnreadCounts by remember { mutableStateOf(mapOf<String, Int>()) }
+    var groupUnreadCounts by remember { mutableStateOf(mapOf<String, Int>()) }
 
     var githubRelease by remember { mutableStateOf<com.freetime.app.services.GitHubReleaseChecker.Release?>(null) }
     var showGithubUpdateDialog by remember { mutableStateOf(false) }
@@ -427,7 +428,8 @@ fun ModernHomeScreen(
                         type = "groupMessage",
                         title = "${message.senderUsername} in $groupName",
                         description = message.content,
-                        senderId = message.senderId
+                        senderId = message.senderId,
+                        chatId = message.groupId
                     )
                 )
 
@@ -441,6 +443,7 @@ fun ModernHomeScreen(
                         )
                     } else chat
                 }
+                groupUnreadCounts = groupUnreadCounts + (message.groupId to ((groupUnreadCounts[message.groupId] ?: 0) + 1))
                 groupUnreadCounts = groupUnreadCounts + (message.groupId to ((groupUnreadCounts[message.groupId] ?: 0) + 1))
             }
 
@@ -2007,6 +2010,67 @@ fun NotificationCenter(
                                                 Spacer(modifier = Modifier.width(3.dp))
                                                 Text(
                                                     if (isMuted.value) "Unmute" else "Mute",
+                                                    fontSize = 10.sp,
+                                                    color = muteColor
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            "groupMessage" -> {
+                                val targetGroupId = notif.chatId.ifEmpty { notif.senderId }
+                                val isMuted = remember(targetGroupId) {
+                                    mutableStateOf(targetGroupId.isNotEmpty() && prefs.isGroupMuted(targetGroupId))
+                                }
+                                Column {
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                if (targetGroupId.isNotEmpty()) {
+                                                    onNavigateToChat("group:$targetGroupId")
+                                                    onDismiss()
+                                                }
+                                            },
+                                        color = Color.Transparent
+                                    ) {
+                                        NotificationItem(
+                                            icon = Icons.Default.Group,
+                                            title = notif.title,
+                                            description = notif.description,
+                                            time = timeAgo,
+                                            color = CyberpunkTheme.CyberCyan,
+                                            badge = "Group"
+                                        )
+                                    }
+                                    if (targetGroupId.isNotEmpty()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(end = 4.dp),
+                                            horizontalArrangement = Arrangement.End
+                                        ) {
+                                            val muteColor = if (isMuted.value) Color(0xFFFF4444) else CyberpunkTheme.LightGray
+                                            TextButton(
+                                                onClick = {
+                                                    if (isMuted.value) prefs.unmuteGroup(targetGroupId)
+                                                    else prefs.muteGroup(targetGroupId)
+                                                    isMuted.value = !isMuted.value
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                                modifier = Modifier.height(24.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (isMuted.value) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                                                    contentDescription = if (isMuted.value) "Unmute group" else "Mute group",
+                                                    tint = muteColor,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(3.dp))
+                                                Text(
+                                                    if (isMuted.value) "Unmute group" else "Mute group",
                                                     fontSize = 10.sp,
                                                     color = muteColor
                                                 )
