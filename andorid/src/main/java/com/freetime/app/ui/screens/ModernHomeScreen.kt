@@ -179,6 +179,7 @@ fun ModernHomeScreen(
     var userGroups by remember { mutableStateOf(listOf<Group>()) }
     var isLoadingGroups by remember { mutableStateOf(false) }
     var groupsRefreshKey by remember { mutableStateOf(0) }
+    var groupUnreadCounts by remember { mutableStateOf(mapOf<String, Int>()) }
 
     var githubRelease by remember { mutableStateOf<com.freetime.app.services.GitHubReleaseChecker.Release?>(null) }
     var showGithubUpdateDialog by remember { mutableStateOf(false) }
@@ -440,6 +441,7 @@ fun ModernHomeScreen(
                         )
                     } else chat
                 }
+                groupUnreadCounts = groupUnreadCounts + (message.groupId to ((groupUnreadCounts[message.groupId] ?: 0) + 1))
             }
 
             override fun onGroupMemberJoined(data: com.freetime.app.services.WebSocketManager.GroupMemberActionData) {
@@ -1504,8 +1506,21 @@ fun ModernHomeScreen(
                                         GroupListItem(
                                             group = group,
                                             isMuted = !prefs.isNotifyGroupUpdatesEnabled() || prefs.isGroupMuted(group.groupId),
+                                            unreadCount = groupUnreadCounts[group.groupId] ?: 0,
                                             onClick = {
+                                                groupUnreadCounts = groupUnreadCounts - group.groupId
                                                 onNavigateToChat("group:${group.groupId}")
+                                            },
+                                            onToggleMute = {
+                                                val currentlyMuted = prefs.isGroupMuted(group.groupId)
+                                                if (currentlyMuted) prefs.unmuteGroup(group.groupId) else prefs.muteGroup(group.groupId)
+                                                // trigger recomposition so the mute icon updates
+                                                groupUnreadCounts = groupUnreadCounts.toMap()
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    if (currentlyMuted) "Group unmuted" else "Group muted",
+                                                    android.widget.Toast.LENGTH_SHORT
+                                                ).show()
                                             }
                                         )
                                     }
@@ -2862,7 +2877,9 @@ fun ServerOfflineBanner() {
 fun GroupListItem(
     group: Group,
     isMuted: Boolean = false,
-    onClick: () -> Unit
+    unreadCount: Int = 0,
+    onClick: () -> Unit,
+    onToggleMute: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier
@@ -2996,7 +3013,32 @@ fun GroupListItem(
                 )
             }
 
-            if (isMuted) {
+            if (unreadCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .background(CyberpunkTheme.PrimaryPurple, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (unreadCount > 99) "99+" else unreadCount.toString(),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            if (onToggleMute != null) {
+                IconButton(onClick = onToggleMute, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        if (isMuted) Icons.Default.VolumeOff else Icons.Default.Notifications,
+                        contentDescription = if (isMuted) "Unmute group" else "Mute group",
+                        tint = if (isMuted) Color(0xFFFF4444) else CyberpunkTheme.LightGray,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            } else if (isMuted) {
                 Icon(
                     Icons.Default.VolumeOff,
                     contentDescription = "Muted",
