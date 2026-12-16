@@ -1513,17 +1513,6 @@ fun ModernHomeScreen(
                                             onClick = {
                                                 groupUnreadCounts = groupUnreadCounts - group.groupId
                                                 onNavigateToChat("group:${group.groupId}")
-                                            },
-                                            onToggleMute = {
-                                                val currentlyMuted = prefs.isGroupMuted(group.groupId)
-                                                if (currentlyMuted) prefs.unmuteGroup(group.groupId) else prefs.muteGroup(group.groupId)
-                                                // trigger recomposition so the mute icon updates
-                                                groupUnreadCounts = groupUnreadCounts.toMap()
-                                                android.widget.Toast.makeText(
-                                                    context,
-                                                    if (currentlyMuted) "Group unmuted" else "Group muted",
-                                                    android.widget.Toast.LENGTH_SHORT
-                                                ).show()
                                             }
                                         )
                                     }
@@ -2021,9 +2010,7 @@ fun NotificationCenter(
 
                             "groupMessage" -> {
                                 val targetGroupId = notif.chatId.ifEmpty { notif.senderId }
-                                val isMuted = remember(targetGroupId) {
-                                    mutableStateOf(targetGroupId.isNotEmpty() && prefs.isGroupMuted(targetGroupId))
-                                }
+                                val isMuted = targetGroupId.isNotEmpty() && prefs.isGroupMuted(targetGroupId)
                                 Column {
                                     Surface(
                                         modifier = Modifier
@@ -2045,36 +2032,26 @@ fun NotificationCenter(
                                             badge = "Group"
                                         )
                                     }
-                                    if (targetGroupId.isNotEmpty()) {
+                                    if (isMuted) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(end = 4.dp),
-                                            horizontalArrangement = Arrangement.End
+                                            horizontalArrangement = Arrangement.End,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            val muteColor = if (isMuted.value) Color(0xFFFF4444) else CyberpunkTheme.LightGray
-                                            TextButton(
-                                                onClick = {
-                                                    if (isMuted.value) prefs.unmuteGroup(targetGroupId)
-                                                    else prefs.muteGroup(targetGroupId)
-                                                    isMuted.value = !isMuted.value
-                                                },
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                                modifier = Modifier.height(24.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (isMuted.value) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                                                    contentDescription = if (isMuted.value) "Unmute group" else "Mute group",
-                                                    tint = muteColor,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(3.dp))
-                                                Text(
-                                                    if (isMuted.value) "Unmute group" else "Mute group",
-                                                    fontSize = 10.sp,
-                                                    color = muteColor
-                                                )
-                                            }
+                                            Icon(
+                                                imageVector = Icons.Default.VolumeOff,
+                                                contentDescription = "Muted",
+                                                tint = Color(0xFFFF4444),
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(3.dp))
+                                            Text(
+                                                "Muted",
+                                                fontSize = 10.sp,
+                                                color = Color(0xFFFF4444)
+                                            )
                                         }
                                     }
                                 }
@@ -2942,8 +2919,7 @@ fun GroupListItem(
     group: Group,
     isMuted: Boolean = false,
     unreadCount: Int = 0,
-    onClick: () -> Unit,
-    onToggleMute: (() -> Unit)? = null
+    onClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -3093,16 +3069,7 @@ fun GroupListItem(
                 }
             }
 
-            if (onToggleMute != null) {
-                IconButton(onClick = onToggleMute, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        if (isMuted) Icons.Default.VolumeOff else Icons.Default.Notifications,
-                        contentDescription = if (isMuted) "Unmute group" else "Mute group",
-                        tint = if (isMuted) Color(0xFFFF4444) else CyberpunkTheme.LightGray,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            } else if (isMuted) {
+            if (isMuted) {
                 Icon(
                     Icons.Default.VolumeOff,
                     contentDescription = "Muted",

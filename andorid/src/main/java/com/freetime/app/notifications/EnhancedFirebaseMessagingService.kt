@@ -284,7 +284,9 @@ class EnhancedFirebaseMessagingService : FirebaseMessagingService() {
                     ?: data["senderAvatarUrl"]
                     ?: data["sender_avatar_url"]
                     ?: data["avatar"]
-                    ?: ""
+                    ?: com.freetime.app.data.local.ContactIdentityResolver.resolve(
+                        this@EnhancedFirebaseMessagingService, senderId, senderName, null
+                    ).avatar
                 val senderMeta = org.json.JSONObject().apply {
                     put("username", resolvedUsername)
                     put("displayName", senderName)

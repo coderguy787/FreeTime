@@ -1364,7 +1364,7 @@ private fun GroupChatScreenBody(
             if (index != -1) {
                 val existing = list[index]
                 list.toMutableList().apply {
-                    this[index] = newMsg.copy(
+                    this[index] = mergeGroupSenderMeta(newMsg, existing).copy(
                         reactions = if (newMsg.reactions.isEmpty()) existing.reactions else newMsg.reactions,
                         replyToMessageId = newMsg.replyToMessageId?.takeIf { it != "null" } ?: existing.replyToMessageId,
                         replyToUsername = newMsg.replyToUsername?.takeIf { it != "null" } ?: existing.replyToUsername,
@@ -2044,6 +2044,15 @@ private fun GroupChatScreenBody(
                 errorMessage = errorMessage,
                 isLoadingMessages = isLoadingMessages,
                 accentColor = accentColor,
+                memberAvatarUrls = buildMap {
+                    loadedGroup.members.forEach { member ->
+                        val memberAvatar = member.avatarUrl
+                        if (memberAvatar != null) {
+                            put(member.userId, memberAvatar)
+                            put(member.id, memberAvatar)
+                        }
+                    }
+                },
                 onMessageLongPress = { messageId, messageText, isOwn ->
                     if (isMultiSelectMode) {
                         selectedMessages = if (selectedMessages.contains(messageId)) {
@@ -3093,7 +3102,8 @@ fun GroupMessagesTab(
     onClearMultiSelect: () -> Unit = {},
     onForward: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    allSelectedAreOwn: Boolean = false
+    allSelectedAreOwn: Boolean = false,
+    memberAvatarUrls: Map<String, String?> = emptyMap()
 ) {
     if (!show) return
     if (isLoadingMessages) {
@@ -3187,6 +3197,7 @@ fun GroupMessagesTab(
                     ) {
                         Text(senderLabel.firstOrNull()?.toString() ?: "?", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         val senderAvatarUrl = resolveAvatarUrl(msg.senderAvatar)
+                            ?: resolveAvatarUrl(memberAvatarUrls[msg.senderId])
                         if (!senderAvatarUrl.isNullOrEmpty()) {
                             AsyncImage(
                                 model = coil.request.ImageRequest.Builder(LocalContext.current)
