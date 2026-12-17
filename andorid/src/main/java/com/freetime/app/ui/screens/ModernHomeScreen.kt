@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -82,6 +83,11 @@ import kotlin.math.roundToInt
 // home screen
 object MascotBannerSessionState {
     var shownThisSession: Boolean = false
+
+    // The mascot/"friends online" banner only reappears after this long,
+    // instead of on every app open.
+    const val MIN_INTERVAL_MS: Long = 7L * 24L * 60L * 60L * 1000L
+    const val PREF_LAST_SHOWN_AT = "mascot_banner_last_shown_at"
 }
 
 data class ChatItem(
@@ -166,7 +172,12 @@ fun ModernHomeScreen(
     val apiService = remember(context) { FreeTimeApiService(context) }
 
     var selectedChat by remember { mutableStateOf<String?>(null) }
-    var mascotShowMessage by remember { mutableStateOf(!MascotBannerSessionState.shownThisSession) }
+    var mascotShowMessage by remember {
+        val lastShownAt = prefs.getLong(MascotBannerSessionState.PREF_LAST_SHOWN_AT, 0L)
+        val intervalElapsed = lastShownAt <= 0L ||
+            System.currentTimeMillis() - lastShownAt >= MascotBannerSessionState.MIN_INTERVAL_MS
+        mutableStateOf(!MascotBannerSessionState.shownThisSession && intervalElapsed)
+    }
     var searchQuery by remember { mutableStateOf("") }
     var chats by remember { mutableStateOf(listOf<ChatItem>()) }
     val lastSeenOfflineTimestamps = remember { mutableMapOf<String, Long>() }
@@ -180,7 +191,18 @@ fun ModernHomeScreen(
     var isLoadingGroups by remember { mutableStateOf(false) }
     var groupsRefreshKey by remember { mutableStateOf(0) }
     var groupUnreadCounts by remember { mutableStateOf(mapOf<String, Int>()) }
-    var groupUnreadCounts by remember { mutableStateOf(mapOf<String, Int>()) }
+    val homeListState = rememberLazyListState()
+    var scrolledToGroupsOnOpen by remember { mutableStateOf(false) }
+
+    // Groups load from the network while chats come from cache, so the list
+    // first renders on the direct messages. Once groups first arrive, jump
+    // back to the top so the app opens on the group chats.
+    LaunchedEffect(userGroups) {
+        if (!scrolledToGroupsOnOpen && userGroups.isNotEmpty()) {
+            scrolledToGroupsOnOpen = true
+            homeListState.scrollToItem(0)
+        }
+    }
 
     var githubRelease by remember { mutableStateOf<com.freetime.app.services.GitHubReleaseChecker.Release?>(null) }
     var showGithubUpdateDialog by remember { mutableStateOf(false) }
@@ -1473,6 +1495,7 @@ fun ModernHomeScreen(
                         EmptyChatList(searchQuery = searchQuery)
                     } else {
                         LazyColumn(
+                            state = homeListState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(bottom = 16.dp),
@@ -1554,6 +1577,10 @@ fun ModernHomeScreen(
                 LaunchedEffect(mascotShowMessage) {
                     if (mascotShowMessage) {
                         MascotBannerSessionState.shownThisSession = true
+                        prefs.saveLong(
+                            MascotBannerSessionState.PREF_LAST_SHOWN_AT,
+                            System.currentTimeMillis()
+                        )
                     }
                 }
                 MascotSidebar(
