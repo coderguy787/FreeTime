@@ -58,6 +58,9 @@ import com.freetime.app.api.AdminUserInfo
 import com.freetime.app.services.ServerStatusManager
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.res.stringResource
+import com.freetime.app.ui.utils.AppLanguage
+import com.freetime.app.ui.utils.LocalizationManager
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 
@@ -124,7 +127,7 @@ fun SettingsScreenEnhanced(
                     }
 
                     Text(
-                        "Settings",
+                        stringResource(com.freetime.app.R.string.settings),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
@@ -258,6 +261,7 @@ fun PersonalizationContent() {
 
     var fontSizeIndex by remember { mutableStateOf(1) }
     var animationSpeedIndex by remember { mutableStateOf(1) }
+    var selectedLanguageIndex by remember { mutableStateOf(LocalizationManager.getLanguage(context).ordinal) }
 
     LaunchedEffect(Unit) {
         try {
@@ -316,6 +320,25 @@ fun PersonalizationContent() {
                 onSelect = { newIndex ->
                     animationSpeedIndex = newIndex
                     prefs.setAnimationSpeedIndex(newIndex)
+                },
+                fontSizeMultiplier = getFontSizeMultiplier()
+            )
+        }
+
+        item {
+            SettingsDropdownItem(
+                icon = Icons.Filled.Language,
+                title = stringResource(com.freetime.app.R.string.language),
+                description = stringResource(com.freetime.app.R.string.language_description),
+                options = AppLanguage.values().map { it.displayName },
+                selectedIndex = selectedLanguageIndex,
+                onSelect = { newIndex ->
+                    selectedLanguageIndex = newIndex
+                    val language = AppLanguage.values()[newIndex]
+                    LocalizationManager.setLanguage(context, language)
+                    prefs.setLanguage(language.code)
+                    prefs.setLanguageIndex(newIndex)
+                    (context as? android.app.Activity)?.recreate()
                 },
                 fontSizeMultiplier = getFontSizeMultiplier()
             )

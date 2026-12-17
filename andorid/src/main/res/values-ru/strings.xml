@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FreeTime</string>
+    <string name="hello">Привет</string>
+    <string name="login">Войти</string>
+    <string name="logout">Выйти</string>
+    <string name="chat">Чат</string>
+    <string name="calls">Звонки</string>
+    <string name="profile">Профиль</string>
+    <string name="settings">Настройки</string>
+    <string name="error_network">Ошибка сети</string>
+    <string name="error_unknown">Произошла неизвестная ошибка</string>
+    <string name="success">Успешно</string>
+    <string name="loading">Загрузка...</string>
+    <string name="connecting">Подключение...</string>
+    <string name="connected">Подключено</string>
+    <string name="disconnected">Отключено</string>
+    <string name="calling">Звонок...</string>
+    <string name="call_incoming">Входящий звонок</string>
+    <string name="call_active">Идёт звонок</string>
+    <string name="call_ended">Звонок завершён</string>
+    <string name="message_send">Отправить</string>
+    <string name="message_typing">печатает...</string>
+    <string name="file_upload">Загрузить файл</string>
+    <string name="file_download">Скачать файл</string>
+    <string name="language">Язык</string>
+    <string name="language_description">Выберите язык приложения</string>
+    <string name="home_groups">Группы</string>
+    <string name="home_direct_messages">Личные сообщения</string>
+    <string name="you_have">У вас</string>
+    <string name="friends_online">друзей онлайн!</string>
+    <string name="mute_notifications">Отключить уведомления</string>
+    <string name="tab_messages">Сообщения</string>
+    <string name="tab_members">Участники</string>
+    <string name="tab_info">Информация</string>
+    <string name="back">Назад</string>
+    <string name="cancel">Отмена</string>
+    <string name="save">Сохранить</string>
+</resources>

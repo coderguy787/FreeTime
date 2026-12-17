@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Popup
 import com.freetime.app.R
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.ui.components.CyberpunkTheme
 import com.freetime.app.api.FreeTimeApiService
 import com.freetime.app.data.network.ApiClient
@@ -1516,7 +1517,7 @@ fun ModernHomeScreen(
                             if (filteredGroups.isNotEmpty()) {
                                 item {
                                     Text(
-                                        text = "GROUPS",
+                                        text = stringResource(R.string.home_groups).uppercase(java.util.Locale.getDefault()),
                                         color = CyberpunkTheme.PrimaryPurple,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -1545,7 +1546,7 @@ fun ModernHomeScreen(
                                     Divider(color = CyberpunkTheme.PrimaryPurple.copy(alpha = 0.2f))
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "DIRECT MESSAGES",
+                                        text = stringResource(R.string.home_direct_messages).uppercase(java.util.Locale.getDefault()),
                                         color = CyberpunkTheme.CyberCyan,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -2878,7 +2879,7 @@ fun MascotSidebar(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    "You have",
+                    stringResource(R.string.you_have),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 11.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -2895,7 +2896,7 @@ fun MascotSidebar(
                 )
 
                 Text(
-                    "friends online! ",
+                    stringResource(R.string.friends_online),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 11.sp,
                     style = MaterialTheme.typography.bodySmall,

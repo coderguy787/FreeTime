@@ -73,6 +73,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.json.JSONObject
@@ -483,7 +484,7 @@ fun GroupInfoTab(
 
         HorizontalDivider(color = Color.DarkGray)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Mute Notifications", color = Color.White)
+            Text(stringResource(com.freetime.app.R.string.mute_notifications), color = Color.White)
             Switch(checked = isMuted, onCheckedChange = onMuteToggle)
         }
 
@@ -3060,7 +3061,7 @@ fun GroupChatHeader(group: GroupInfo, onNavigateBack: () -> Unit, isCurrentUserA
 @Composable
 fun GroupTabBar(selectedTab: String, onTabSelected: (String) -> Unit, memberCount: Int) {
     Row(Modifier.fillMaxWidth().background(Color(0xFF0F0F1E)).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("Messages" to "messages", "Members ($memberCount)" to "members", "Info" to "info").forEach { (label, id) ->
+        listOf(stringResource(com.freetime.app.R.string.tab_messages) to "messages", "${stringResource(com.freetime.app.R.string.tab_members)} ($memberCount)" to "members", stringResource(com.freetime.app.R.string.tab_info) to "info").forEach { (label, id) ->
             val selected = selectedTab == id
             val accentColor = LocalDisplaySettings.current.getAccentColor()
             Button(

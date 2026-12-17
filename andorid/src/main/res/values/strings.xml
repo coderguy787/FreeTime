@@ -23,4 +23,17 @@
     <string name="message_typing">typing...</string>
     <string name="file_upload">Upload file</string>
     <string name="file_download">Download file</string>
+    <string name="language">Language</string>
+    <string name="language_description">Choose the app language</string>
+    <string name="home_groups">Groups</string>
+    <string name="home_direct_messages">Direct Messages</string>
+    <string name="you_have">You have</string>
+    <string name="friends_online">friends online!</string>
+    <string name="mute_notifications">Mute Notifications</string>
+    <string name="tab_messages">Messages</string>
+    <string name="tab_members">Members</string>
+    <string name="tab_info">Info</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
 </resources>

@@ -10,7 +10,7 @@ enum class AppLanguage(val code: String, val displayName: String) {
     ITALIAN("it", "Italiano"),
     CHINESE("zh", "中文"),
     RUSSIAN("ru", "Русский"),
-    GERMAN("de", "Deutsch")
+    JAPANESE("ja", "日本語")
 }
 
 object LocalizationManager {
@@ -31,8 +31,13 @@ object LocalizationManager {
 
     fun getLanguage(context: Context): AppLanguage {
         val prefs = context.getSharedPreferences("freetime_prefs", Context.MODE_PRIVATE)
-        val code = prefs.getString("app_language", "en") ?: "en"
-        return AppLanguage.values().find { it.code == code } ?: AppLanguage.ENGLISH
+        val code = prefs.getString("app_language", null)
+        if (code != null) {
+            return AppLanguage.values().find { it.code == code } ?: AppLanguage.ENGLISH
+        }
+        // Never chosen yet: follow the device language when it is supported.
+        val systemCode = Locale.getDefault().language
+        return AppLanguage.values().find { it.code == systemCode } ?: AppLanguage.ENGLISH
     }
 
     fun getCurrentLanguage(): AppLanguage = currentLanguage.value
@@ -43,6 +48,16 @@ object LocalizationManager {
     }
 
     fun getAvailableLanguages(): List<AppLanguage> = AppLanguage.values().toList()
+
+    /** Wrap a base context so resources (and stringResource) use the saved language. */
+    fun wrapContext(context: Context): Context {
+        val language = getLanguage(context)
+        val locale = Locale.forLanguageTag(language.code)
+        val config = Configuration(context.resources.configuration)
+        config.setLocale(locale)
+        config.setLocales(android.os.LocaleList(locale))
+        return context.createConfigurationContext(config)
+    }
 }
 
 fun Context.getString(key: String): String {
@@ -52,7 +67,7 @@ fun Context.getString(key: String): String {
         AppLanguage.ITALIAN -> getStringIT(key)
         AppLanguage.CHINESE -> getStringZH(key)
         AppLanguage.RUSSIAN -> getStringRU(key)
-        AppLanguage.GERMAN -> getStringDE(key)
+        AppLanguage.JAPANESE -> getStringJA(key)
     }
 }
 
@@ -216,42 +231,42 @@ private fun getStringRU(key: String): String = when (key) {
     else -> key
 }
 
-private fun getStringDE(key: String): String = when (key) {
+private fun getStringJA(key: String): String = when (key) {
     "app_name" -> "FreeTime"
-    "back" -> "Zurück"
-    "settings" -> "Einstellungen"
-    "cancel" -> "Abbrechen"
-    "save" -> "Speichern"
+    "back" -> "戻る"
+    "settings" -> "設定"
+    "cancel" -> "キャンセル"
+    "save" -> "保存"
     "ok" -> "OK"
-    "error" -> "Fehler"
-    "loading" -> "Wird geladen..."
+    "error" -> "エラー"
+    "loading" -> "読み込み中..."
 
-    "friend_requests" -> "Freundschaftsanfragen"
-    "friend_request_notifications" -> "Benachrichtigungen zu Freundschaftsanfragen"
-    "enable_notifications" -> "Benachrichtigungen aktivieren"
-    "no_pending_requests" -> "Keine ausstehenden Anfragen"
-    "when_friends_send_requests" -> "Wenn deine Freunde dir Anfragen senden, erscheinen sie hier"
-    "accept" -> "Akzeptieren"
-    "decline" -> "Ablehnen"
-    "send_friend_request" -> "Freundschaftsanfrage senden"
-    "request_sent" -> "Anfrage gesendet"
-    "notification_settings" -> "Benachrichtigungseinstellungen"
+    "friend_requests" -> "友達リクエスト"
+    "friend_request_notifications" -> "友達リクエストの通知"
+    "enable_notifications" -> "通知を有効にする"
+    "no_pending_requests" -> "保留中のリクエストはありません"
+    "when_friends_send_requests" -> "友達からリクエストが届くと、ここに表示されます"
+    "accept" -> "承認"
+    "decline" -> "辞退"
+    "send_friend_request" -> "友達リクエストを送信"
+    "request_sent" -> "リクエストを送信しました"
+    "notification_settings" -> "通知設定"
 
-    "personalize" -> "Personalisieren"
-    "account" -> "Konto"
-    "notifications" -> "Benachrichtigungen"
-    "security" -> "Sicherheit"
-    "about" -> "Über"
-    "share" -> "Teilen"
-    "language" -> "Sprache"
+    "personalize" -> "カスタマイズ"
+    "account" -> "アカウント"
+    "notifications" -> "通知"
+    "security" -> "セキュリティ"
+    "about" -> "このアプリについて"
+    "share" -> "共有"
+    "language" -> "言語"
 
-    "message_notifications" -> "Nachrichtenbenachrichtigungen"
-    "notification_sound" -> "Benachrichtigungston"
-    "play_sound_for_notifications" -> "Ton für Benachrichtigungen abspielen"
-    "notifications_enabled" -> "Benachrichtigungen aktiviert"
-    "notifications_disabled" -> "Benachrichtigungen deaktiviert"
+    "message_notifications" -> "メッセージ通知"
+    "notification_sound" -> "通知音"
+    "play_sound_for_notifications" -> "通知時にサウンドを再生"
+    "notifications_enabled" -> "通知が有効です"
+    "notifications_disabled" -> "通知が無効です"
 
-    "logout" -> "Abmelden"
-    "dark_mode" -> "Dunkler Modus"
+    "logout" -> "ログアウト"
+    "dark_mode" -> "ダークモード"
     else -> key
 }

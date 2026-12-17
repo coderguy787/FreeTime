@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FreeTime</string>
+    <string name="hello">Ciao</string>
+    <string name="login">Accedi</string>
+    <string name="logout">Esci</string>
+    <string name="chat">Chat</string>
+    <string name="calls">Chiamate</string>
+    <string name="profile">Profilo</string>
+    <string name="settings">Impostazioni</string>
+    <string name="error_network">Si è verificato un errore di rete</string>
+    <string name="error_unknown">Si è verificato un errore sconosciuto</string>
+    <string name="success">Fatto</string>
+    <string name="loading">Caricamento...</string>
+    <string name="connecting">Connessione...</string>
+    <string name="connected">Connesso</string>
+    <string name="disconnected">Disconnesso</string>
+    <string name="calling">Chiamata...</string>
+    <string name="call_incoming">Chiamata in arrivo</string>
+    <string name="call_active">In chiamata</string>
+    <string name="call_ended">Chiamata terminata</string>
+    <string name="message_send">Invia</string>
+    <string name="message_typing">sta scrivendo...</string>
+    <string name="file_upload">Carica file</string>
+    <string name="file_download">Scarica file</string>
+    <string name="language">Lingua</string>
+    <string name="language_description">"Scegli la lingua dell'app"</string>
+    <string name="home_groups">Gruppi</string>
+    <string name="home_direct_messages">Messaggi diretti</string>
+    <string name="you_have">Hai</string>
+    <string name="friends_online">amici online!</string>
+    <string name="mute_notifications">Disattiva notifiche</string>
+    <string name="tab_messages">Messaggi</string>
+    <string name="tab_members">Membri</string>
+    <string name="tab_info">Informazioni</string>
+    <string name="back">Indietro</string>
+    <string name="cancel">Annulla</string>
+    <string name="save">Salva</string>
+</resources>

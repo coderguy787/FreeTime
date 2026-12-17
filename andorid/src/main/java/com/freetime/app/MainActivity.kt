@@ -1,5 +1,6 @@
 package com.freetime.app
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -58,6 +59,12 @@ import androidx.compose.ui.graphics.toArgb
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(
+            com.freetime.app.ui.utils.LocalizationManager.wrapContext(newBase)
+        )
+    }
     internal val pendingNavIntent = androidx.compose.runtime.mutableStateOf<android.content.Intent?>(null)
 
     override fun onNewIntent(intent: android.content.Intent) {
