@@ -443,9 +443,9 @@ fun ModernLoginCard(
             enabled = !isLoading && cooldownSeconds <= 0
         )
 
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
                 text = stringResource(com.freetime.app.R.string.auth_forgot_password),

@@ -2,6 +2,8 @@ package com.freetime.app.ui.screens
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import com.freetime.app.ui.components.telegram.Button
 import com.freetime.app.ui.components.telegram.TextButton
@@ -250,6 +252,7 @@ fun ForgotPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -307,22 +310,23 @@ fun ForgotPasswordScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            when (stage) {
+                "email" -> Button(onClick = { startRecovery() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(com.freetime.app.R.string.auth_continue)) }
+                "code" -> Button(onClick = { verifyCode() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(com.freetime.app.R.string.auth_verify)) }
+                "password" -> Button(onClick = { resetPassword() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(com.freetime.app.R.string.auth_change_password)) }
+                else -> Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(com.freetime.app.R.string.auth_back_to_login)) }
+            }
             TextButton(onClick = {
                 if (stage == "email") onBack() else {
                     stage = "email"
                     error = ""
                 }
             }) { Text(stringResource(com.freetime.app.R.string.auth_back)) }
-            when (stage) {
-                "email" -> Button(onClick = { startRecovery() }, enabled = !busy) { Text(stringResource(com.freetime.app.R.string.auth_continue)) }
-                "code" -> Button(onClick = { verifyCode() }, enabled = !busy) { Text(stringResource(com.freetime.app.R.string.auth_verify)) }
-                "password" -> Button(onClick = { resetPassword() }, enabled = !busy) { Text(stringResource(com.freetime.app.R.string.auth_change_password)) }
-                else -> Button(onClick = onDone) { Text(stringResource(com.freetime.app.R.string.auth_back_to_login)) }
-            }
         }
     }
 
