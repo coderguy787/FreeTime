@@ -15,6 +15,7 @@ import com.freetime.app.ui.components.telegram.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -73,14 +74,14 @@ fun TwoFactorAuthScreenEnhanced(
                     ) {
                         Icon(
                             Icons.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_back_cd),
                             tint = CyberpunkTheme.PrimaryPurple,
                             modifier = Modifier.size(20.dp)
                         )
                     }
 
                     Text(
-                        "> 2FA_VERIFICATION <",
+                        stringResource(com.freetime.app.R.string.auth_2fa_verification_header),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -108,7 +109,7 @@ fun TwoFactorAuthScreenEnhanced(
                 ) {
                     Icon(
                         Icons.Filled.Security,
-                        contentDescription = "2FA",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_2fa_cd),
                         tint = CyberpunkTheme.PrimaryPurple,
                         modifier = Modifier.size(32.dp)
                     )
@@ -116,7 +117,7 @@ fun TwoFactorAuthScreenEnhanced(
             }
 
             Text(
-                "AUTHENTICATION_REQUIRED",
+                stringResource(com.freetime.app.R.string.auth_authentication_required),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
@@ -126,7 +127,7 @@ fun TwoFactorAuthScreenEnhanced(
             )
 
             Text(
-                "Enter the 6-digit code from your authenticator app",
+                stringResource(com.freetime.app.R.string.auth_enter_6digit_from_app),
                 style = MaterialTheme.typography.bodyMedium,
                 color = CyberpunkTheme.GhostGray,
                 textAlign = TextAlign.Center
@@ -200,12 +201,12 @@ fun TwoFactorAuthScreenEnhanced(
                     ) {
                         Icon(
                             Icons.Filled.Check,
-                            contentDescription = "Verify",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_verify),
                             tint = if (isComplete) CyberpunkTheme.CyberCyan else CyberpunkTheme.GhostGray,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            "VERIFY_CODE",
+                            stringResource(com.freetime.app.R.string.auth_verify_code_upper),
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp
@@ -219,13 +220,13 @@ fun TwoFactorAuthScreenEnhanced(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                "Can't access your authenticator?",
+                stringResource(com.freetime.app.R.string.auth_cant_access_authenticator),
                 style = MaterialTheme.typography.labelSmall,
                 color = CyberpunkTheme.GhostGray
             )
 
             Text(
-                "USE_BACKUP_CODES",
+                stringResource(com.freetime.app.R.string.auth_use_backup_codes_upper),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
@@ -253,12 +254,12 @@ fun TwoFactorAuthScreenEnhanced(
                     ) {
                         Icon(
                             Icons.Filled.Info,
-                            contentDescription = "Info",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_info_cd),
                             tint = CyberpunkTheme.PrimaryMagenta,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            "Your authentication code changes every 30 seconds. Make sure to enter the current code.",
+                            stringResource(com.freetime.app.R.string.auth_code_changes_30s),
                             style = MaterialTheme.typography.labelSmall,
                             color = CyberpunkTheme.GhostGray,
                             fontSize = 10.sp
@@ -351,7 +352,7 @@ fun TwoFactorSetupScreenEnhanced(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                "> SETUP_2FA <",
+                stringResource(com.freetime.app.R.string.auth_setup_2fa_header),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp
@@ -360,7 +361,7 @@ fun TwoFactorSetupScreenEnhanced(
             )
 
             Text(
-                "Secure your account with two-factor authentication",
+                stringResource(com.freetime.app.R.string.auth_secure_account_2fa),
                 style = MaterialTheme.typography.bodyMedium,
                 color = CyberpunkTheme.GhostGray,
                 textAlign = TextAlign.Center
@@ -370,14 +371,14 @@ fun TwoFactorSetupScreenEnhanced(
 
             SetupStep(
                 number = "1",
-                title = "DOWNLOAD_APP",
-                description = "Use Google Authenticator, Authy, or Microsoft Authenticator"
+                title = stringResource(com.freetime.app.R.string.auth_download_app_step),
+                description = stringResource(com.freetime.app.R.string.auth_download_app_desc)
             )
 
             SetupStep(
                 number = "2",
-                title = "SCAN_QR_CODE",
-                description = "Scan this code with your authenticator app"
+                title = stringResource(com.freetime.app.R.string.auth_scan_qr_code_step),
+                description = stringResource(com.freetime.app.R.string.auth_scan_this_code_desc)
             )
 
             Surface(
@@ -391,14 +392,14 @@ fun TwoFactorSetupScreenEnhanced(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("[QR_CODE_PLACEHOLDER]", color = CyberpunkTheme.DarkGray)
+                    Text(stringResource(com.freetime.app.R.string.auth_qr_code_placeholder), color = CyberpunkTheme.DarkGray)
                 }
             }
 
             SetupStep(
                 number = "3",
-                title = "ENTER_CODE",
-                description = "Enter the 6-digit code to verify setup"
+                title = stringResource(com.freetime.app.R.string.auth_enter_code_step),
+                description = stringResource(com.freetime.app.R.string.auth_enter_code_setup_desc)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -420,18 +421,18 @@ fun TwoFactorSetupScreenEnhanced(
                     ) {
                         Icon(
                             Icons.Filled.Warning,
-                            contentDescription = "Warning",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_warning_cd),
                             tint = Color(0xFFFFA500),
                             modifier = Modifier.size(16.dp)
                         )
                         Column {
                             Text(
-                                "SAVE_BACKUP_CODES",
+                                stringResource(com.freetime.app.R.string.auth_save_backup_codes_upper),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = Color(0xFFFFA500)
                             )
                             Text(
-                                "We'll provide backup codes. Store them safely - they can recover your account.",
+                                stringResource(com.freetime.app.R.string.auth_backup_codes_recovery_desc),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CyberpunkTheme.GhostGray,
                                 fontSize = 9.sp
@@ -463,7 +464,7 @@ fun TwoFactorSetupScreenEnhanced(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "CANCEL",
+                            stringResource(com.freetime.app.R.string.auth_cancel_upper),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = CyberpunkTheme.GhostGray,
                             fontSize = 12.sp
@@ -485,7 +486,7 @@ fun TwoFactorSetupScreenEnhanced(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "CONTINUE",
+                            stringResource(com.freetime.app.R.string.auth_continue_upper),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = CyberpunkTheme.PrimaryPurple,
                             fontSize = 12.sp

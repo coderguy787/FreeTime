@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,9 +75,9 @@ fun resolveStickerUrl(sticker: Sticker): String {
 /** Synthetic pack that makes tapped stickers reusable from the unified picker. */
 fun localSavedStickerPack(context: android.content.Context): StickerPack = StickerPack(
     id = "__saved__",
-    name = "Saved",
-    publisher = "On this device",
-    description = "Stickers you saved from chats.",
+    name = context.getString(com.freetime.app.R.string.chat_saved_pack_name),
+    publisher = context.getString(com.freetime.app.R.string.chat_saved_pack_publisher),
+    description = context.getString(com.freetime.app.R.string.chat_saved_pack_description),
     stickers = SavedStickerStore.load(context)
 )
 
@@ -130,7 +131,7 @@ fun StickerActionsDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Sticker", color = Color.White) },
+        title = { Text(stringResource(com.freetime.app.R.string.chat_sticker_title), color = Color.White) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -148,9 +149,9 @@ fun StickerActionsDialog(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = if (saved) {
-                        "Saved to your stickers. You can find it in the Saved pack."
+                        stringResource(com.freetime.app.R.string.chat_sticker_saved_body)
                     } else {
-                        "Save this sticker to reuse it in any chat."
+                        stringResource(com.freetime.app.R.string.chat_sticker_save_body)
                     },
                     color = Color(0xFFB8B8CC),
                     fontSize = 13.sp
@@ -179,7 +180,7 @@ fun StickerActionsDialog(
                         busy = false
                         Toast.makeText(
                             context,
-                            if (nowSaved) "Sticker saved" else "Sticker removed from saved",
+                            if (nowSaved) context.getString(com.freetime.app.R.string.chat_sticker_saved_toast) else context.getString(com.freetime.app.R.string.chat_sticker_removed_toast),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -187,11 +188,11 @@ fun StickerActionsDialog(
                 enabled = !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = PICKER_ACCENT)
             ) {
-                Text(if (saved) "Remove from Favorites" else "Add to Favorites", color = Color.White)
+                Text(if (saved) stringResource(com.freetime.app.R.string.chat_remove_from_favorites) else stringResource(com.freetime.app.R.string.chat_add_to_favorites), color = Color.White)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = Color(0xFFB8B8CC)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(com.freetime.app.R.string.chat_close), color = Color(0xFFB8B8CC)) }
         },
         containerColor = PICKER_SURFACE,
         titleContentColor = Color.White,
@@ -228,9 +229,10 @@ fun StickerMessageImage(
             targetPx = targetPx
         )
     }
+    val stickerCdFallbackText = stringResource(com.freetime.app.R.string.chat_sticker_title)
     AsyncImage(
         model = request,
-        contentDescription = emoji?.takeIf { it.isNotBlank() } ?: "Sticker",
+        contentDescription = emoji?.takeIf { it.isNotBlank() } ?: stickerCdFallbackText,
         modifier = modifier
             .size(144.dp)
             .widthIn(min = 120.dp, max = 160.dp)
@@ -281,9 +283,10 @@ fun StickerThumbnail(
             targetPx = targetPx
         )
     }
+    val thumbnailCdFallbackText = stringResource(com.freetime.app.R.string.chat_sticker_title)
     AsyncImage(
         model = request,
-        contentDescription = sticker.emoji.ifBlank { "Sticker" },
+        contentDescription = sticker.emoji.ifBlank { thumbnailCdFallbackText },
         modifier = modifier.size(size).clip(RoundedCornerShape(8.dp)),
         contentScale = ContentScale.Fit
     )

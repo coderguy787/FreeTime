@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.ui.theme.DarkBlack
 import com.freetime.app.ui.theme.DarkCard
 import com.freetime.app.ui.theme.ErrorRed
@@ -60,6 +61,7 @@ fun ActiveCallView(
     val connectionStatus by viewModel.connectionStatus.collectAsState()
     val connectionQuality by viewModel.connectionQuality.collectAsState()
     val callType by viewModel.callType.collectAsState()
+    val connectingFallback = stringResource(com.freetime.app.R.string.prof_connecting)
 
     Column(
         modifier = modifier
@@ -70,7 +72,7 @@ fun ActiveCallView(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = if (isVideoEnabled) "Video Call" else "Voice Call",
+            text = if (isVideoEnabled) stringResource(com.freetime.app.R.string.prof_video_call) else stringResource(com.freetime.app.R.string.prof_voice_call),
             color = White.copy(alpha = 0.75f),
             fontSize = 14.sp,
             fontWeight = FontWeight.Light
@@ -96,7 +98,7 @@ fun ActiveCallView(
         Spacer(Modifier.height(28.dp))
 
         Text(
-            text = remoteName.ifEmpty { "Connecting..." },
+            text = remoteName.ifEmpty { connectingFallback },
             color = White,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
@@ -115,9 +117,9 @@ fun ActiveCallView(
 
         Text(
             text = when (connectionStatus) {
-                "connected" -> "Connected \u2022 ${connectionQuality.uppercase()} signal"
-                "connecting" -> "Connecting..."
-                "failed" -> "Connection failed"
+                "connected" -> stringResource(com.freetime.app.R.string.prof_connected_signal, connectionQuality.uppercase())
+                "connecting" -> stringResource(com.freetime.app.R.string.prof_connecting)
+                "failed" -> stringResource(com.freetime.app.R.string.prof_connection_failed)
                 else -> connectionStatus
             },
             color = when (connectionStatus) {
@@ -137,19 +139,19 @@ fun ActiveCallView(
         ) {
             CallControlButton(
                 icon = if (isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                label = if (isMuted) "Unmute" else "Mute",
+                label = if (isMuted) stringResource(com.freetime.app.R.string.prof_unmute) else stringResource(com.freetime.app.R.string.prof_mute),
                 isActive = isMuted,
                 onClick = viewModel::toggleMute
             )
             CallControlButton(
                 icon = Icons.Filled.VolumeUp,
-                label = if (isSpeakerOn) "Speaker On" else "Speaker Off",
+                label = if (isSpeakerOn) stringResource(com.freetime.app.R.string.prof_speaker_on) else stringResource(com.freetime.app.R.string.prof_speaker_off),
                 isActive = isSpeakerOn,
                 onClick = viewModel::toggleSpeaker
             )
             CallControlButton(
                 icon = Icons.Filled.CallEnd,
-                label = "End",
+                label = stringResource(com.freetime.app.R.string.prof_end),
                 isActive = false,
                 onClick = viewModel::endCall,
                 tint = ErrorRed

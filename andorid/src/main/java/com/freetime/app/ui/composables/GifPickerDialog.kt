@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.freetime.app.BuildConfig
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.ui.components.CyberpunkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -89,6 +90,14 @@ fun GifPickerDialog(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val gifCategoryLabels = listOf(
+        stringResource(com.freetime.app.R.string.chat_gif_category_trending),
+        stringResource(com.freetime.app.R.string.chat_gif_category_reactions),
+        stringResource(com.freetime.app.R.string.chat_gif_category_love),
+        stringResource(com.freetime.app.R.string.chat_gif_category_celebration),
+        stringResource(com.freetime.app.R.string.chat_gif_category_funny)
+    )
+    val somethingWentWrongText = stringResource(com.freetime.app.R.string.chat_something_went_wrong)
     var searchQuery by remember { mutableStateOf("") }
     var gifs by remember { mutableStateOf(listOf<GifResult>()) }
     var isLoading by remember { mutableStateOf(false) }
@@ -105,7 +114,7 @@ fun GifPickerDialog(
                 errorMessage = null
             } catch (e: Exception) {
                 Log.e("GIF_PICKER", "Failed to fetch trending GIFs", e)
-                errorMessage = "Failed to load GIFs"
+                errorMessage = context.getString(com.freetime.app.R.string.chat_failed_load_gifs)
             }
         }
         isLoading = false
@@ -121,7 +130,7 @@ fun GifPickerDialog(
                 gifs = searchGifs(context, selectedCategory.query)
             } catch (e: Exception) {
                 Log.e("GIF_PICKER", "Failed to search category", e)
-                errorMessage = "Search failed"
+                errorMessage = context.getString(com.freetime.app.R.string.chat_gif_search_failed)
             }
         }
         isLoading = false
@@ -162,19 +171,19 @@ fun GifPickerDialog(
                 ) {
                     Column {
                         Text(
-                            "GIF Picker",
+                            stringResource(com.freetime.app.R.string.chat_gif_picker_title),
                             color = CyberpunkTheme.CyberCyan,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "Tap a GIF to send",
+                            stringResource(com.freetime.app.R.string.chat_tap_gif_to_send),
                             color = CyberpunkTheme.GhostGray,
                             fontSize = 11.sp
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, "Close", tint = CyberpunkTheme.GhostGray)
+                        Icon(Icons.Default.Close, stringResource(com.freetime.app.R.string.chat_close), tint = CyberpunkTheme.GhostGray)
                     }
                 }
 
@@ -206,7 +215,7 @@ fun GifPickerDialog(
                                             errorMessage = null
                                         } catch (e: Exception) {
                                             Log.e("GIF_PICKER", "Search failed", e)
-                                            errorMessage = "Search failed"
+                                            errorMessage = context.getString(com.freetime.app.R.string.chat_gif_search_failed)
                                         }
                                     }
                                     isLoading = false
@@ -219,7 +228,7 @@ fun GifPickerDialog(
                             .heightIn(min = 56.dp),
                         singleLine = true,
                         maxLines = 1,
-                        placeholder = { Text("Search GIFs...", color = Color.White.copy(alpha = 0.75f), fontWeight = FontWeight.Medium) },
+                        placeholder = { Text(stringResource(com.freetime.app.R.string.chat_search_gifs_placeholder), color = Color.White.copy(alpha = 0.75f), fontWeight = FontWeight.Medium) },
                         leadingIcon = {
                             Icon(Icons.Default.Search, null, tint = CyberpunkTheme.PrimaryPurple)
                         },
@@ -238,7 +247,7 @@ fun GifPickerDialog(
                                                     errorMessage = null
                                                 } catch (e: Exception) {
                                                     Log.e("GIF_PICKER", "Failed to load trending", e)
-                                                    errorMessage = "Failed to load GIFs"
+                                                    errorMessage = context.getString(com.freetime.app.R.string.chat_failed_load_gifs)
                                                 }
                                             }
                                             isLoading = false
@@ -247,7 +256,7 @@ fun GifPickerDialog(
                                     },
                                     modifier = Modifier.size(40.dp)
                                 ) {
-                                    Icon(Icons.Default.Close, "Clear", tint = CyberpunkTheme.GhostGray, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Close, stringResource(com.freetime.app.R.string.chat_clear), tint = CyberpunkTheme.GhostGray, modifier = Modifier.size(18.dp))
                                 }
                             }
                         },
@@ -270,7 +279,7 @@ fun GifPickerDialog(
                                                 errorMessage = null
                                             } catch (e: Exception) {
                                                 Log.e("GIF_PICKER", "Search failed", e)
-                                                errorMessage = "Search failed"
+                                                errorMessage = context.getString(com.freetime.app.R.string.chat_gif_search_failed)
                                             }
                                         }
                                         isLoading = false
@@ -326,7 +335,7 @@ fun GifPickerDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    category.name,
+                                    gifCategoryLabels[index],
                                     color = if (isSelected) Color.White else CyberpunkTheme.GhostGray,
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
@@ -351,7 +360,7 @@ fun GifPickerDialog(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    "Loading GIFs...",
+                                    stringResource(com.freetime.app.R.string.chat_loading_gifs),
                                     color = CyberpunkTheme.GhostGray,
                                     fontSize = 12.sp
                                 )
@@ -370,7 +379,7 @@ fun GifPickerDialog(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    errorMessage ?: "Something went wrong",
+                                    errorMessage ?: somethingWentWrongText,
                                     color = Color(0xFFFF6B6B),
                                     fontSize = 14.sp
                                 )
@@ -391,7 +400,7 @@ fun GifPickerDialog(
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text(
-                                        "Retry",
+                                        stringResource(com.freetime.app.R.string.chat_retry),
                                         color = Color.White,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
@@ -408,14 +417,14 @@ fun GifPickerDialog(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    "No GIFs found",
+                                    stringResource(com.freetime.app.R.string.chat_no_gifs_found),
                                     color = CyberpunkTheme.GhostGray,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    "Try a different search term",
+                                    stringResource(com.freetime.app.R.string.chat_try_different_search),
                                     color = CyberpunkTheme.GhostGray.copy(alpha = 0.6f),
                                     fontSize = 12.sp
                                 )

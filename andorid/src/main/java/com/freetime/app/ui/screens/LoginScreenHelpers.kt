@@ -17,6 +17,7 @@ import com.freetime.app.ui.components.telegram.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,14 +64,14 @@ fun LoginFormFields(
             OutlinedTextField(
                 value = username,
                 onValueChange = onUsernameChange,
-                label = { Text("Username", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_username), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Person,
-                        contentDescription = "Username",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_username),
                         tint = PrimaryPurple
                     )
                 },
@@ -103,14 +104,14 @@ fun LoginFormFields(
             OutlinedTextField(
                 value = password,
                 onValueChange = onPasswordChange,
-                label = { Text("Password", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_password), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Lock,
-                        contentDescription = "Password",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_password),
                         tint = PrimaryPurple
                     )
                 },
@@ -121,7 +122,7 @@ fun LoginFormFields(
                     ) {
                         Icon(
                             if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = "Toggle Password",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_toggle_password_cd),
                             tint = Color.Gray
                         )
                     }
@@ -154,7 +155,7 @@ fun LoginFormFields(
             exit = fadeOut() + slideOutHorizontally()
         ) {
             androidx.compose.material3.Text(
-                text = " Auto-login enabled for 30 days",
+                text = stringResource(com.freetime.app.R.string.auth_auto_login_30days_note),
                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                 color = Color(0xFF00FF00).copy(alpha = 0.7f),
                 fontSize = 11.sp,
@@ -203,14 +204,14 @@ fun SignUpFormFields(
             OutlinedTextField(
                 value = username,
                 onValueChange = onUsernameChange,
-                label = { Text("Username", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_username), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Person,
-                        contentDescription = "Username",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_username),
                         tint = PrimaryPurple
                     )
                 },
@@ -242,14 +243,14 @@ fun SignUpFormFields(
             OutlinedTextField(
                 value = email,
                 onValueChange = onEmailChange,
-                label = { Text("Email", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_email), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Email,
-                        contentDescription = "Email",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_email),
                         tint = PrimaryPurple
                     )
                 },
@@ -281,14 +282,14 @@ fun SignUpFormFields(
             OutlinedTextField(
                 value = displayName,
                 onValueChange = onDisplayNameChange,
-                label = { Text("Display Name", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_display_name), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Person,
-                        contentDescription = "Display Name",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_display_name),
                         tint = PrimaryPurple
                     )
                 },
@@ -320,14 +321,14 @@ fun SignUpFormFields(
             OutlinedTextField(
                 value = password,
                 onValueChange = onPasswordChange,
-                label = { Text("Password", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_password), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Lock,
-                        contentDescription = "Password",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_password),
                         tint = PrimaryPurple
                     )
                 },
@@ -338,7 +339,7 @@ fun SignUpFormFields(
                     ) {
                         Icon(
                             if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = "Toggle Password",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_toggle_password_cd),
                             tint = Color.Gray
                         )
                     }
@@ -372,14 +373,14 @@ fun SignUpFormFields(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = onConfirmPasswordChange,
-                label = { Text("Confirm Password", color = Color.Gray) },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_confirm_password), color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(responsiveCornerRadius(deviceSize))),
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Lock,
-                        contentDescription = "Confirm Password",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_confirm_password),
                         tint = PrimaryPurple
                     )
                 },
@@ -390,7 +391,7 @@ fun SignUpFormFields(
                     ) {
                         Icon(
                             if (showConfirmPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = "Toggle Password",
+                            contentDescription = stringResource(com.freetime.app.R.string.auth_toggle_password_cd),
                             tint = Color.Gray
                         )
                     }

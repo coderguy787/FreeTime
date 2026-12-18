@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,12 +71,12 @@ fun TwoFactorLoginVerificationScreen(
 
                 if (timeRemaining == 0) {
                     isLocked = true
-                    errorMessage = "Verification window expired. Please try logging in again."
+                    errorMessage = context.getString(com.freetime.app.R.string.auth_verification_window_expired)
                     val prefs = SharedPreferencesHelper(context)
                     prefs.clearTempToken()
 
                     delay(2000)
-                    onError("Session expired")
+                    onError(context.getString(com.freetime.app.R.string.auth_session_expired))
                 }
             }
         }
@@ -158,13 +159,13 @@ fun TwoFactorTotpVerificationScreenContent(
     ) {
         Icon(
             Icons.Filled.Lock,
-            contentDescription = "2FA",
+            contentDescription = stringResource(com.freetime.app.R.string.auth_2fa_cd),
             tint = PrimaryMagenta,
             modifier = Modifier.size(responsiveIconLarge(deviceSize))
         )
 
         Text(
-            "Two-Factor Authentication",
+            stringResource(com.freetime.app.R.string.auth_two_factor_authentication),
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.ExtraBold
             ),
@@ -173,7 +174,7 @@ fun TwoFactorTotpVerificationScreenContent(
         )
 
         Text(
-            "Enter your 6-digit authenticator code",
+            stringResource(com.freetime.app.R.string.auth_enter_6digit_code),
             style = MaterialTheme.typography.bodyMedium,
             color = Color.Gray,
             textAlign = TextAlign.Center
@@ -206,7 +207,7 @@ fun TwoFactorTotpVerificationScreenContent(
 
                 if (attemptsRemaining in 1..29) {
                     Text(
-                        "Attempts remaining: $attemptsRemaining/30",
+                        stringResource(com.freetime.app.R.string.auth_attempts_remaining_format, attemptsRemaining),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFFFB74D)
                     )
@@ -218,7 +219,7 @@ fun TwoFactorTotpVerificationScreenContent(
     OutlinedTextField(
         value = totpCode,
         onValueChange = { if (it.length <= 6) onTotpChange(it) },
-        label = { Text("6-Digit Code", color = Color.Gray) },
+        label = { Text(stringResource(com.freetime.app.R.string.auth_6digit_code_label), color = Color.Gray) },
         placeholder = { Text("000000", color = Color.Gray) },
         modifier = Modifier
             .fillMaxWidth()
@@ -227,7 +228,7 @@ fun TwoFactorTotpVerificationScreenContent(
         leadingIcon = {
             Icon(
                 Icons.Filled.Lock,
-                contentDescription = "Code",
+                contentDescription = stringResource(com.freetime.app.R.string.auth_code_cd),
                 tint = PrimaryMagenta
             )
         },
@@ -269,7 +270,7 @@ fun TwoFactorTotpVerificationScreenContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Time remaining:",
+                stringResource(com.freetime.app.R.string.auth_time_remaining),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.Gray
             )
@@ -290,9 +291,9 @@ fun TwoFactorTotpVerificationScreenContent(
         Button(
         onClick = {
             when {
-                totpCode.isEmpty() -> setErrorMessage("Please enter the code")
-                totpCode.length != 6 -> setErrorMessage("Code must be 6 digits")
-                isLocked -> setErrorMessage("Verification window has expired")
+                totpCode.isEmpty() -> setErrorMessage(context.getString(com.freetime.app.R.string.auth_please_enter_code))
+                totpCode.length != 6 -> setErrorMessage(context.getString(com.freetime.app.R.string.auth_code_must_be_6digits))
+                isLocked -> setErrorMessage(context.getString(com.freetime.app.R.string.auth_verification_window_expired_short))
                 else -> {
                     scope.launch {
                         performLoginTwoFactorVerification(
@@ -301,7 +302,7 @@ fun TwoFactorTotpVerificationScreenContent(
                             context = context,
                             force = false,
                             onSuccess = {
-                                Toast.makeText(context, "Login successful!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.auth_login_successful), Toast.LENGTH_SHORT).show()
                                 onSuccess()
                             },
                             onError = { error ->
@@ -334,7 +335,7 @@ fun TwoFactorTotpVerificationScreenContent(
                 strokeWidth = 2.dp
             )
         } else {
-            Text("Verify", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(com.freetime.app.R.string.auth_verify), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 
@@ -344,7 +345,7 @@ fun TwoFactorTotpVerificationScreenContent(
             enabled = !isLocked
         ) {
             Text(
-                "Don't have your phone? Use a backup code",
+                stringResource(com.freetime.app.R.string.auth_no_phone_use_backup),
                 color = PrimaryMagenta,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -376,19 +377,19 @@ fun TwoFactorBackupCodeVerificationScreenContent(
 
         Icon(
             Icons.Filled.Key,
-            contentDescription = "Backup Code",
+            contentDescription = stringResource(com.freetime.app.R.string.auth_backup_code_cd),
             tint = PrimaryMagenta,
             modifier = Modifier.size(64.dp)
         )
 
         Text(
-            "Use Backup Code",
+            stringResource(com.freetime.app.R.string.auth_use_backup_code_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = PrimaryMagenta
         )
 
         Text(
-            "Enter one of your backup codes",
+            stringResource(com.freetime.app.R.string.auth_enter_backup_code),
             style = MaterialTheme.typography.bodyMedium,
             color = Color.Gray,
             textAlign = TextAlign.Center
@@ -399,7 +400,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
         OutlinedTextField(
             value = backupCode,
             onValueChange = { backupCode = it },
-            label = { Text("Backup Code", color = Color.Gray) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_backup_code_label), color = Color.Gray) },
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp)),
@@ -431,7 +432,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
                         fontWeight = FontWeight.Bold
                     )
 
-                    if (errorMessage.contains("account already in use", ignoreCase = true)) {
+                    if (errorMessage.contains(stringResource(com.freetime.app.R.string.auth_account_already_in_use), ignoreCase = true)) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {
@@ -442,7 +443,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
                                         context = context,
                                         force = true,
                                         onSuccess = {
-                                            Toast.makeText(context, "Login successful!", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(com.freetime.app.R.string.auth_login_successful), Toast.LENGTH_SHORT).show()
                                             onSuccess()
                                         },
                                         onError = { error ->
@@ -456,7 +457,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.7f))
                         ) {
-                            Text("LOGOUT OTHER DEVICES & VERIFY", color = Color.White, fontSize = 12.sp)
+                            Text(stringResource(com.freetime.app.R.string.auth_logout_other_devices_verify), color = Color.White, fontSize = 12.sp)
                         }
                     }
                 }
@@ -468,7 +469,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
         Button(
             onClick = {
                 when {
-                    backupCode.isEmpty() -> errorMessage = "Please enter your backup code"
+                    backupCode.isEmpty() -> errorMessage = context.getString(com.freetime.app.R.string.auth_please_enter_backup_code)
                     else -> {
                         scope.launch {
                             performBackupCodeVerification(
@@ -477,7 +478,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
                                 context = context,
                                 force = false,
                                 onSuccess = {
-                                    Toast.makeText(context, "Login successful!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.auth_login_successful), Toast.LENGTH_SHORT).show()
                                     onSuccess()
                                 },
                                 onError = { error ->
@@ -504,7 +505,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Verify Backup Code", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(com.freetime.app.R.string.auth_verify_backup_code), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
 
@@ -516,7 +517,7 @@ fun TwoFactorBackupCodeVerificationScreenContent(
             enabled = !isLoading
         ) {
             Text(
-                " Back to Authenticator Code",
+                stringResource(com.freetime.app.R.string.auth_back_to_authenticator_code),
                 color = PrimaryMagenta,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -561,13 +562,13 @@ suspend fun performLoginTwoFactorVerification(
                 prefs.clearTempToken()
                 onSuccess()
             } else {
-                onError(verifyResponse.error ?: "Verification failed")
+                onError(verifyResponse.error ?: context.getString(com.freetime.app.R.string.auth_verification_failed))
             }
         } else {
             val errorBody = response.errorBody()?.string()
             try {
                 val errorJson = org.json.JSONObject(errorBody ?: "{}")
-                val rawErrorMsg = errorJson.optString("error", "Verification failed")
+                val rawErrorMsg = errorJson.optString("error", context.getString(com.freetime.app.R.string.auth_verification_failed))
                 val errorCode = errorJson.optString("code", "")
                 val remaining = errorJson.optInt("attemptsRemaining", -1)
                 val retryAfter = errorJson.optInt("retryAfter", 0)
@@ -575,22 +576,22 @@ suspend fun performLoginTwoFactorVerification(
                     onAttemptsRemaining(remaining)
                 }
                 val baseError = if (errorCode == "CONCURRENT_LOGIN" || rawErrorMsg == "CONCURRENT_LOGIN") {
-                    "account already in use"
+                    context.getString(com.freetime.app.R.string.auth_account_already_in_use)
                 } else {
                     rawErrorMsg
                 }
                 val message = when {
-                    retryAfter > 0 -> "$baseError (try again in ${retryAfter}s)"
-                    remaining in 0..29 -> "$baseError (Attempts remaining: $remaining/30)"
+                    retryAfter > 0 -> context.getString(com.freetime.app.R.string.auth_try_again_in_format, baseError, retryAfter)
+                    remaining in 0..29 -> context.getString(com.freetime.app.R.string.auth_attempts_remaining_suffix_format, baseError, remaining)
                     else -> baseError
                 }
                 onError(message)
             } catch (e: Exception) {
-                onError("Verification failed: ${response.code()}")
+                onError(context.getString(com.freetime.app.R.string.auth_verification_failed_code_format, response.code()))
             }
         }
     } catch (e: Exception) {
-        onError(e.message ?: "Connection error")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_error))
     } finally {
         setLoading(false)
     }
@@ -631,27 +632,27 @@ suspend fun performBackupCodeVerification(
                 prefs.clearTempToken()
                 onSuccess()
             } else {
-                onError(verifyResponse.error ?: "Backup code invalid")
+                onError(verifyResponse.error ?: context.getString(com.freetime.app.R.string.auth_backup_code_invalid))
             }
         } else {
             val errorBody = response.errorBody()?.string()
             try {
                 val errorJson = org.json.JSONObject(errorBody ?: "{}")
-                val rawErrorMsg = errorJson.optString("error", "Backup code verification failed")
+                val rawErrorMsg = errorJson.optString("error", context.getString(com.freetime.app.R.string.auth_backup_code_verification_failed))
                 val errorCode = errorJson.optString("code", "")
                 val retryAfter = errorJson.optInt("retryAfter", 0)
                 val baseError = if (errorCode == "CONCURRENT_LOGIN" || rawErrorMsg == "CONCURRENT_LOGIN") {
-                    "account already in use"
+                    context.getString(com.freetime.app.R.string.auth_account_already_in_use)
                 } else {
                     rawErrorMsg
                 }
-                onError(if (retryAfter > 0) "$baseError (try again in ${retryAfter}s)" else baseError)
+                onError(if (retryAfter > 0) context.getString(com.freetime.app.R.string.auth_try_again_in_format, baseError, retryAfter) else baseError)
             } catch (e: Exception) {
-                onError("Backup code verification failed: ${response.code()}")
+                onError(context.getString(com.freetime.app.R.string.auth_backup_code_verification_failed_code_format, response.code()))
             }
         }
     } catch (e: Exception) {
-        onError(e.message ?: "Connection error")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_error))
     } finally {
         setLoading(false)
     }

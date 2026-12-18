@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -181,16 +182,16 @@ suspend fun performLoginViaHttpUrlConnection(
                 onSuccess()
             }
             else -> {
-                val rawErrorMsg = jsonObject.optString("message", jsonObject.optString("error", "Unknown error"))
+                val rawErrorMsg = jsonObject.optString("message", jsonObject.optString("error", context.getString(com.freetime.app.R.string.auth_unknown_error)))
                 val errorCode = jsonObject.optString("code", "")
-                val errorMsg = if (errorCode == "CONCURRENT_LOGIN" || rawErrorMsg == "CONCURRENT_LOGIN" || jsonObject.optString("error") == "CONCURRENT_LOGIN") "account already in use" else rawErrorMsg
+                val errorMsg = if (errorCode == "CONCURRENT_LOGIN" || rawErrorMsg == "CONCURRENT_LOGIN" || jsonObject.optString("error") == "CONCURRENT_LOGIN") context.getString(com.freetime.app.R.string.auth_account_already_in_use) else rawErrorMsg
                 android.util.Log.d("FREETIME_LOGIN", "performLoginViaHttpUrlConnection: Login failed with error: $errorMsg")
                 onError(errorMsg)
             }
         }
     } catch (e: Exception) {
         android.util.Log.e("FREETIME_LOGIN", "performLoginViaHttpUrlConnection: Exception occurred", e)
-        onError(e.message ?: "Connection failed")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
         RawSocketHttpClient.resetCancellation()
         throw e
     }
@@ -328,7 +329,7 @@ suspend fun performLoginViaOkHttp(
                         onSuccess()
                     } else {
                         android.util.Log.e("FREETIME_LOGIN", "performLoginViaOkHttp: User data is null in response")
-                        onError("User data missing in response")
+                        onError(context.getString(com.freetime.app.R.string.auth_user_data_missing))
                     }
                 } else {
                     android.util.Log.d("FREETIME_LOGIN", "performLoginViaOkHttp: Login failed, success=false, message=${loginResponse.message}")
@@ -336,7 +337,7 @@ suspend fun performLoginViaOkHttp(
                 }
             } else {
                 android.util.Log.e("FREETIME_LOGIN", "performLoginViaOkHttp: Response body is null")
-                onError("Invalid response")
+                onError(context.getString(com.freetime.app.R.string.auth_invalid_response))
             }
         } else {
             android.util.Log.e("FREETIME_LOGIN", "performLoginViaOkHttp: Response not successful or body is null. Code: ${response.code()}")
@@ -344,18 +345,18 @@ suspend fun performLoginViaOkHttp(
             android.util.Log.e("FREETIME_LOGIN", "performLoginViaOkHttp: Error body: $errorBody")
             try {
                 val errorJson = JSONObject(errorBody ?: "{}")
-                val rawErrorMsg = errorJson.optString("error", errorJson.optString("message", "Login failed"))
+                val rawErrorMsg = errorJson.optString("error", errorJson.optString("message", context.getString(com.freetime.app.R.string.auth_login_failed_short)))
                 val errorCode = errorJson.optString("code", "")
-                val errorMsg = if (errorCode == "CONCURRENT_LOGIN" || rawErrorMsg == "CONCURRENT_LOGIN") "account already in use" else rawErrorMsg
+                val errorMsg = if (errorCode == "CONCURRENT_LOGIN" || rawErrorMsg == "CONCURRENT_LOGIN") context.getString(com.freetime.app.R.string.auth_account_already_in_use) else rawErrorMsg
                 onError(errorMsg)
             } catch (e: Exception) {
                 android.util.Log.e("FREETIME_LOGIN", "performLoginViaOkHttp: Failed to parse error body", e)
-                onError("Login failed - HTTP ${response.code()}")
+                onError(context.getString(com.freetime.app.R.string.auth_login_failed_http_format, response.code()))
             }
         }
     } catch (e: Exception) {
         android.util.Log.e("FREETIME_LOGIN", "performLoginViaOkHttp: Exception occurred", e)
-        onError(e.message ?: "Connection failed")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
     }
 }
 
@@ -400,7 +401,7 @@ suspend fun performSignUp(
         }
     } catch (e: Exception) {
         android.util.Log.e("SIGNUP_DEBUG", "[CRITICAL] performSignUp exception: ${e.message}", e)
-        onError(e.message ?: "Signup failed. Please check your internet connection and try again.")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_signup_failed_check_internet))
         setLoading(false)
     }
 }
@@ -474,7 +475,7 @@ suspend fun performSignUpViaRawSocket(
         val jsonBodyStart = responseJson.indexOf("{")
         if (jsonBodyStart == -1) {
             android.util.Log.e("SIGNUP_DEBUG", "No JSON in response (length=${responseJson.length}): ${responseJson.take(200)}")
-            onError("Server returned unexpected format. Please try again or contact support.")
+            onError(context.getString(com.freetime.app.R.string.auth_server_unexpected_format))
             return@performSignUpViaRawSocket
         }
 
@@ -489,7 +490,7 @@ suspend fun performSignUpViaRawSocket(
                 val userId = jsonObject.optString("userId", "")
 
                 if (tempToken.isEmpty()) {
-                    onError("Server error: No activation token received")
+                    onError(context.getString(com.freetime.app.R.string.auth_server_no_activation_token))
                     return@performSignUpViaRawSocket
                 }
 
@@ -498,7 +499,7 @@ suspend fun performSignUpViaRawSocket(
                 on2FASetupRequired(tempToken, userId)
             }
             jsonObject.has("error") -> {
-                val errorMsg = jsonObject.optString("error", "Registration failed")
+                val errorMsg = jsonObject.optString("error", context.getString(com.freetime.app.R.string.auth_registration_failed))
                 val debugReason = jsonObject.optString("debug_reason", "")
                 val message = jsonObject.optString("message", "")
                 android.util.Log.w("SIGNUP_DEBUG", "Signup rejected: error=$errorMsg, message=$message, debug_reason=$debugReason")
@@ -506,15 +507,15 @@ suspend fun performSignUpViaRawSocket(
                 onError(displayError)
             }
             else -> {
-                onError("Unexpected server response. Please try again.")
+                onError(context.getString(com.freetime.app.R.string.auth_unexpected_server_response))
             }
         }
     } catch (e: JSONException) {
         android.util.Log.e("SIGNUP_DEBUG", "JSON parsing error: ${e.message}")
-        onError("Server response format error. Please try again.")
+        onError(context.getString(com.freetime.app.R.string.auth_server_format_error))
     } catch (e: Exception) {
         android.util.Log.e("SIGNUP_DEBUG", "Signup error: ${e.message}", e)
-        onError(e.message ?: "Connection failed")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
     } finally {
         setLoading(false)
     }
@@ -557,11 +558,11 @@ suspend fun performSignUpViaOkHttp(
                     prefs.saveTempToken(token = signUpResponse.tempToken, setupRequired = true)
                     on2FASetupRequired(signUpResponse.tempToken, signUpResponse.userId ?: "")
                 } else {
-                    val errorMsg = signUpResponse.message ?: signUpResponse.error ?: "Registration failed"
+                    val errorMsg = signUpResponse.message ?: signUpResponse.error ?: context.getString(com.freetime.app.R.string.auth_registration_failed)
                     onError(errorMsg)
                 }
             } else {
-                onError("Empty response from server")
+                onError(context.getString(com.freetime.app.R.string.auth_empty_response))
             }
         } else {
             val errorBody = response.errorBody()?.string()
@@ -569,15 +570,15 @@ suspend fun performSignUpViaOkHttp(
 
             try {
                 val errorJson = JSONObject(errorBody ?: "{}")
-                val errorMsg = errorJson.optString("error") ?: errorJson.optString("message") ?: "Registration failed (${response.code()})"
+                val errorMsg = errorJson.optString("error") ?: errorJson.optString("message") ?: context.getString(com.freetime.app.R.string.auth_registration_failed_code_format, response.code())
                 onError(errorMsg)
             } catch (e: JSONException) {
-                onError("Registration failed. Please try again. Error: ${response.code()}")
+                onError(context.getString(com.freetime.app.R.string.auth_registration_failed_try_again_format, response.code()))
             }
         }
     } catch (e: Exception) {
         android.util.Log.e("SIGNUP_DEBUG", "Signup error: ${e.message}", e)
-        onError(e.message ?: "Connection failed")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
     } finally {
         setLoading(false)
     }
@@ -620,9 +621,6 @@ fun LoginScreen(
         }
         add(android.Manifest.permission.RECORD_AUDIO)
         add(android.Manifest.permission.CAMERA)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            add(android.Manifest.permission.BLUETOOTH_CONNECT)
-        }
     }
 
     fun missingStartupPermissions(): List<String> =
@@ -705,7 +703,7 @@ fun LoginScreen(
 
                 Image(
                     painter = painterResource(id = R.drawable.freetime_logo),
-                    contentDescription = "FreeTime Logo",
+                    contentDescription = stringResource(com.freetime.app.R.string.auth_freetime_logo_cd),
                     modifier = Modifier
                         .size(120.dp)
                         .clip(RoundedCornerShape(12.dp)),
@@ -713,7 +711,7 @@ fun LoginScreen(
                 )
 
                 Text(
-                    "FREETIME",
+                    stringResource(com.freetime.app.R.string.auth_app_name_upper),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 2.sp,
@@ -723,7 +721,7 @@ fun LoginScreen(
                 )
 
                 Text(
-                    "Secure Peer-to-Peer Network",
+                    stringResource(com.freetime.app.R.string.auth_secure_p2p_network),
                     style = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.5.sp),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 12.sp
@@ -753,7 +751,7 @@ fun LoginScreen(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         Text(
-                            "LOG IN",
+                            stringResource(com.freetime.app.R.string.auth_log_in_button),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -772,7 +770,7 @@ fun LoginScreen(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         Text(
-                            "REGISTER",
+                            stringResource(com.freetime.app.R.string.auth_register),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -805,7 +803,7 @@ fun LoginScreen(
 
                             if (loginCooldownSeconds > 0) {
                                 Text(
-                                    " Login paused - try again in ${loginCooldownSeconds}s",
+                                    stringResource(com.freetime.app.R.string.auth_login_paused_format, loginCooldownSeconds),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = CyberpunkTheme.PrimaryPurple,
                                     fontWeight = FontWeight.Bold,
@@ -813,7 +811,7 @@ fun LoginScreen(
                                 )
                             }
 
-                            if (errorMessage.contains("account already in use", ignoreCase = true)) {
+                            if (errorMessage.contains(stringResource(com.freetime.app.R.string.auth_account_already_in_use), ignoreCase = true)) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Button(
                                     onClick = {
@@ -847,7 +845,7 @@ fun LoginScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.5f)),
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
-                                    Text("LOGOUT OTHER DEVICES & LOGIN", color = Color.White, fontSize = 10.sp)
+                                    Text(stringResource(com.freetime.app.R.string.auth_logout_other_devices_login), color = Color.White, fontSize = 10.sp)
                                 }
                             }
                         }
@@ -868,8 +866,8 @@ fun LoginScreen(
                     Button(
                         onClick = {
                             when {
-                                username.isEmpty() -> errorMessage = "Username required"
-                                password.isEmpty() -> errorMessage = "Password required"
+                                username.isEmpty() -> errorMessage = context.getString(com.freetime.app.R.string.auth_username_required_short)
+                                password.isEmpty() -> errorMessage = context.getString(com.freetime.app.R.string.auth_password_required_short)
                                 else -> {
                                     android.util.Log.d("FREETIME_LOGIN", "Login button clicked: username=$username")
                                     scope.launch {
@@ -923,7 +921,7 @@ fun LoginScreen(
                             )
                         } else {
                             Text(
-                                "LOG IN",
+                                stringResource(com.freetime.app.R.string.auth_log_in_button),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -953,19 +951,19 @@ fun LoginScreen(
                     Button(
                         onClick = {
                             errorMessage = when {
-                                signUpUsername.isEmpty() -> "Username required"
-                                signUpUsername.length < 3 -> "Username must be 3+ chars (letters, numbers, _)"
-                                !signUpUsername.matches(Regex("^[a-zA-Z0-9_]+$")) -> "Username: letters, numbers, underscores only"
-                                signUpEmail.isEmpty() -> "Email required"
-                                !signUpEmail.contains("@") -> "Invalid email format"
-                                signUpPassword.isEmpty() -> "Password required"
-                                signUpPassword.length < 8 -> "Password must be 8+ characters"
-                                !signUpPassword.contains(Regex("[A-Za-z]")) -> "Password needs letters (a-z, A-Z)"
-                                !signUpPassword.contains(Regex("[0-9]")) -> "Password needs numbers (0-9)"
-                                !signUpPassword.contains(Regex("[@\$%^&*!]")) -> "Password needs special chars (@#\$%^&*!)"
-                                signUpConfirmPassword.isEmpty() -> "Confirm password required"
-                                signUpPassword != signUpConfirmPassword -> "Passwords don't match"
-                                !acceptedTerms -> "Accept terms to continue"
+                                signUpUsername.isEmpty() -> context.getString(com.freetime.app.R.string.auth_username_required_short)
+                                signUpUsername.length < 3 -> context.getString(com.freetime.app.R.string.auth_username_min3_hint)
+                                !signUpUsername.matches(Regex("^[a-zA-Z0-9_]+$")) -> context.getString(com.freetime.app.R.string.auth_username_chars_only)
+                                signUpEmail.isEmpty() -> context.getString(com.freetime.app.R.string.auth_email_required_short)
+                                !signUpEmail.contains("@") -> context.getString(com.freetime.app.R.string.auth_invalid_email)
+                                signUpPassword.isEmpty() -> context.getString(com.freetime.app.R.string.auth_password_required_short)
+                                signUpPassword.length < 8 -> context.getString(com.freetime.app.R.string.auth_password_min8_hint)
+                                !signUpPassword.contains(Regex("[A-Za-z]")) -> context.getString(com.freetime.app.R.string.auth_password_needs_letters)
+                                !signUpPassword.contains(Regex("[0-9]")) -> context.getString(com.freetime.app.R.string.auth_password_needs_numbers)
+                                !signUpPassword.contains(Regex("[@\$%^&*!]")) -> context.getString(com.freetime.app.R.string.auth_password_needs_special_hash)
+                                signUpConfirmPassword.isEmpty() -> context.getString(com.freetime.app.R.string.auth_confirm_password_required)
+                                signUpPassword != signUpConfirmPassword -> context.getString(com.freetime.app.R.string.auth_passwords_dont_match)
+                                !acceptedTerms -> context.getString(com.freetime.app.R.string.auth_accept_terms_to_continue)
                                 else -> ""
                             }
 
@@ -1006,7 +1004,7 @@ fun LoginScreen(
                             )
                         } else {
                             Text(
-                                "CREATE ACCOUNT",
+                                stringResource(com.freetime.app.R.string.auth_create_account),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -1027,7 +1025,7 @@ fun LoginScreen(
                 },
                 title = {
                     Text(
-                        "Session Security Policy",
+                        stringResource(com.freetime.app.R.string.auth_session_security_policy),
                         color = CyberpunkTheme.CyberCyan,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
@@ -1038,28 +1036,28 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            "Welcome to FreeTime!",
+                            stringResource(com.freetime.app.R.string.auth_welcome_to_freetime),
                             color = CyberpunkTheme.White,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
 
                         Text(
-                            "For security reasons, your login session will automatically expire after 30 days of inactivity.",
+                            stringResource(com.freetime.app.R.string.auth_session_expire_desc),
                             color = CyberpunkTheme.LightGray,
                             fontSize = 13.sp,
                             style = MaterialTheme.typography.bodySmall
                         )
 
                         Text(
-                            "After 30 days, you will be required to log in again to verify your identity and ensure account security.",
+                            stringResource(com.freetime.app.R.string.auth_session_relogin_desc),
                             color = CyberpunkTheme.LightGray,
                             fontSize = 13.sp,
                             style = MaterialTheme.typography.bodySmall
                         )
 
                         Text(
-                            "This helps protect your account from unauthorized access.",
+                            stringResource(com.freetime.app.R.string.auth_session_protect_desc),
                             color = CyberpunkTheme.PrimaryPurple,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
@@ -1081,7 +1079,7 @@ fun LoginScreen(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            "I Understand",
+                            stringResource(com.freetime.app.R.string.auth_i_understand),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -1104,7 +1102,7 @@ fun LoginScreen(
                 },
                 title = {
                     Text(
-                        "App Permissions",
+                        stringResource(com.freetime.app.R.string.auth_app_permissions),
                         color = CyberpunkTheme.CyberCyan,
                         fontWeight = FontWeight.Bold
                     )
@@ -1112,22 +1110,31 @@ fun LoginScreen(
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            "To receive calls and notifications correctly, FreeTime needs these permissions:",
+                            stringResource(com.freetime.app.R.string.auth_permissions_needed_desc),
                             color = CyberpunkTheme.LightGray,
                             fontSize = 13.sp
                         )
                         missing.forEach { perm ->
                             val label = when (perm) {
-                                android.Manifest.permission.POST_NOTIFICATIONS -> "Notifications"
-                                android.Manifest.permission.RECORD_AUDIO -> "Microphone"
-                                android.Manifest.permission.CAMERA -> "Camera"
-                                android.Manifest.permission.BLUETOOTH_CONNECT -> "Nearby devices / Bluetooth"
+                                android.Manifest.permission.POST_NOTIFICATIONS -> context.getString(com.freetime.app.R.string.auth_perm_notifications)
+                                android.Manifest.permission.RECORD_AUDIO -> context.getString(com.freetime.app.R.string.auth_perm_microphone)
+                                android.Manifest.permission.CAMERA -> context.getString(com.freetime.app.R.string.auth_perm_camera)
+                                android.Manifest.permission.BLUETOOTH_CONNECT -> context.getString(com.freetime.app.R.string.auth_perm_nearby_bluetooth)
+                                android.Manifest.permission.BLUETOOTH_SCAN -> context.getString(com.freetime.app.R.string.auth_perm_bluetooth_scan)
+                                android.Manifest.permission.READ_MEDIA_IMAGES -> context.getString(com.freetime.app.R.string.auth_perm_photos)
+                                android.Manifest.permission.READ_MEDIA_VIDEO -> context.getString(com.freetime.app.R.string.auth_perm_videos)
+                                android.Manifest.permission.READ_MEDIA_AUDIO -> context.getString(com.freetime.app.R.string.auth_perm_audio_media)
+                                android.Manifest.permission.READ_EXTERNAL_STORAGE -> context.getString(com.freetime.app.R.string.auth_perm_storage)
+                                android.Manifest.permission.WRITE_EXTERNAL_STORAGE -> context.getString(com.freetime.app.R.string.auth_perm_storage_write)
+                                android.Manifest.permission.ACCESS_FINE_LOCATION -> context.getString(com.freetime.app.R.string.auth_perm_precise_location)
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION -> context.getString(com.freetime.app.R.string.auth_perm_approx_location)
+                                android.Manifest.permission.READ_CONTACTS -> context.getString(com.freetime.app.R.string.auth_perm_contacts)
                                 else -> perm.substringAfterLast('.')
                             }
                             Text("• $label", color = CyberpunkTheme.White, fontSize = 13.sp)
                         }
                         Text(
-                            "You can also change them later in Settings > Permissions.",
+                            stringResource(com.freetime.app.R.string.auth_permissions_change_later),
                             color = CyberpunkTheme.PrimaryPurple,
                             fontSize = 12.sp
                         )
@@ -1140,7 +1147,7 @@ fun LoginScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.PrimaryPurple)
                     ) {
-                        Text("Allow permissions", color = Color.White)
+                        Text(stringResource(com.freetime.app.R.string.auth_allow_permissions), color = Color.White)
                     }
                 },
                 dismissButton = {
@@ -1148,7 +1155,7 @@ fun LoginScreen(
                         showPermissionsPrompt = false
                         onLoginSuccess()
                     }) {
-                        Text("Not now", color = CyberpunkTheme.LightGray)
+                        Text(stringResource(com.freetime.app.R.string.auth_not_now), color = CyberpunkTheme.LightGray)
                     }
                 },
                 containerColor = CyberpunkTheme.DarkBlack,
@@ -1179,18 +1186,18 @@ fun ProfessionalLoginForm(
         DiscordStyleTextField(
             value = username,
             onValueChange = onUsernameChange,
-            label = "Username",
-            placeholder = "Enter your username",
-            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = "Username", tint = CyberpunkTheme.PrimaryPurple) }
+            label = stringResource(com.freetime.app.R.string.auth_username),
+            placeholder = stringResource(com.freetime.app.R.string.auth_enter_username),
+            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = stringResource(com.freetime.app.R.string.auth_username), tint = CyberpunkTheme.PrimaryPurple) }
         )
 
         DiscordStyleTextField(
             value = password,
             onValueChange = onPasswordChange,
-            label = "Password",
-            placeholder = "Enter your password",
+            label = stringResource(com.freetime.app.R.string.auth_password),
+            placeholder = stringResource(com.freetime.app.R.string.auth_enter_password),
             isPassword = true,
-            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = "Password", tint = CyberpunkTheme.PrimaryPurple) }
+            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = stringResource(com.freetime.app.R.string.auth_password), tint = CyberpunkTheme.PrimaryPurple) }
         )
 
         Card(
@@ -1215,7 +1222,7 @@ fun ProfessionalLoginForm(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    "For your safety: You will be automatically logged out after 30 days of inactivity and will need to log in again.",
+                    stringResource(com.freetime.app.R.string.auth_safety_logout_notice),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
@@ -1253,7 +1260,7 @@ fun ProfessionalRegisterForm(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            "Password must be 8+ chars: letters, numbers, special (@#\$%)",
+            stringResource(com.freetime.app.R.string.auth_password_hint_register),
             fontSize = 10.sp,
             color = CyberpunkTheme.PrimaryPurple.copy(alpha = 0.7f),
             modifier = Modifier.padding(bottom = 4.dp)
@@ -1261,9 +1268,9 @@ fun ProfessionalRegisterForm(
         OutlinedTextField(
             value = username,
             onValueChange = onUsernameChange,
-            label = { Text("Username *") },
-            placeholder = { Text("Choose a username") },
-            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = "Username", tint = CyberpunkTheme.PrimaryPurple) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_username_required_label)) },
+            placeholder = { Text(stringResource(com.freetime.app.R.string.auth_choose_username)) },
+            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = stringResource(com.freetime.app.R.string.auth_username), tint = CyberpunkTheme.PrimaryPurple) },
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, CyberpunkTheme.PrimaryPurple.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
@@ -1282,9 +1289,9 @@ fun ProfessionalRegisterForm(
         OutlinedTextField(
             value = email,
             onValueChange = onEmailChange,
-            label = { Text("Email *") },
-            placeholder = { Text("Enter your email") },
-            leadingIcon = { Icon(Icons.Filled.Email, contentDescription = "Email", tint = CyberpunkTheme.PrimaryPurple) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_email_required_label)) },
+            placeholder = { Text(stringResource(com.freetime.app.R.string.auth_enter_email)) },
+            leadingIcon = { Icon(Icons.Filled.Email, contentDescription = stringResource(com.freetime.app.R.string.auth_email), tint = CyberpunkTheme.PrimaryPurple) },
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, CyberpunkTheme.PrimaryPurple.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
@@ -1303,9 +1310,9 @@ fun ProfessionalRegisterForm(
         OutlinedTextField(
             value = displayName,
             onValueChange = onDisplayNameChange,
-            label = { Text("Display Name (optional)") },
-            placeholder = { Text("Your full name") },
-            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = "Name", tint = CyberpunkTheme.PrimaryPurple) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_display_name_optional)) },
+            placeholder = { Text(stringResource(com.freetime.app.R.string.auth_full_name_placeholder)) },
+            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = stringResource(com.freetime.app.R.string.auth_name_cd), tint = CyberpunkTheme.PrimaryPurple) },
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, CyberpunkTheme.PrimaryPurple.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
@@ -1324,14 +1331,14 @@ fun ProfessionalRegisterForm(
         OutlinedTextField(
             value = password,
             onValueChange = onPasswordChange,
-            label = { Text("Password *") },
-            placeholder = { Text("Create a password") },
-            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = "Password", tint = CyberpunkTheme.PrimaryPurple) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_password_required_label)) },
+            placeholder = { Text(stringResource(com.freetime.app.R.string.auth_create_password_placeholder)) },
+            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = stringResource(com.freetime.app.R.string.auth_password), tint = CyberpunkTheme.PrimaryPurple) },
             trailingIcon = {
                 IconButton(onClick = { onShowPasswordChange(!showPassword) }) {
                     Icon(
                         if (showPassword) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                        contentDescription = "Toggle password visibility",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_toggle_password_visibility),
                         tint = CyberpunkTheme.PrimaryPurple
                     )
                 }
@@ -1355,14 +1362,14 @@ fun ProfessionalRegisterForm(
         OutlinedTextField(
             value = confirmPassword,
             onValueChange = onConfirmPasswordChange,
-            label = { Text("Confirm Password *") },
-            placeholder = { Text("Confirm password") },
-            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = "Confirm", tint = CyberpunkTheme.PrimaryPurple) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_confirm_password_required_label)) },
+            placeholder = { Text(stringResource(com.freetime.app.R.string.auth_confirm_password_placeholder)) },
+            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = stringResource(com.freetime.app.R.string.auth_confirm_cd), tint = CyberpunkTheme.PrimaryPurple) },
             trailingIcon = {
                 IconButton(onClick = { onShowConfirmPasswordChange(!showConfirmPassword) }) {
                     Icon(
                         if (showConfirmPassword) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                        contentDescription = "Toggle password visibility",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_toggle_password_visibility),
                         tint = CyberpunkTheme.PrimaryPurple
                     )
                 }
@@ -1401,7 +1408,7 @@ fun ProfessionalRegisterForm(
             )
 
             Text(
-                text = "Terms & Conditions",
+                text = stringResource(com.freetime.app.R.string.auth_terms_and_conditions),
                 color = CyberpunkTheme.PrimaryPurple,
                 fontSize = 14.sp,
                 textDecoration = TextDecoration.Underline,

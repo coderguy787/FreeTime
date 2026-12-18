@@ -222,40 +222,40 @@ object NotificationHelper {
 
             val callSilentChannel = NotificationChannel(
                 CALL_SILENT_CHANNEL_ID,
-                "Incoming Calls (Silent)",
+                context.getString(R.string.notif_ch_incoming_calls_silent),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Silent notifications for incoming calls (sound/vibration disabled)"
+                description = context.getString(R.string.notif_ch_incoming_calls_silent_desc)
                 setShowBadge(true)
                 enableVibration(false)
             }
 
             val messageSilentChannel = NotificationChannel(
                 MESSAGE_SILENT_CHANNEL_ID,
-                "New Messages (Silent)",
+                context.getString(R.string.notif_ch_new_messages_silent),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Silent notifications for new messages (sound/vibration disabled)"
+                description = context.getString(R.string.notif_ch_new_messages_silent_desc)
                 setShowBadge(true)
                 enableVibration(false)
             }
 
             val socialSilentChannel = NotificationChannel(
                 SOCIAL_SILENT_CHANNEL_ID,
-                "Friend Requests (Silent)",
+                context.getString(R.string.notif_ch_friend_requests_silent),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Silent notifications for friend requests (sound/vibration disabled)"
+                description = context.getString(R.string.notif_ch_friend_requests_silent_desc)
                 setShowBadge(true)
                 enableVibration(false)
             }
 
             val callChannel = NotificationChannel(
                 CALL_CHANNEL_ID,
-                "Incoming Calls",
+                context.getString(R.string.notif_ch_incoming_calls),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for incoming calls"
+                description = context.getString(R.string.notif_ch_incoming_calls_desc)
                 setShowBadge(true)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500)
@@ -270,10 +270,10 @@ object NotificationHelper {
 
             val messageChannel = NotificationChannel(
                 MESSAGE_CHANNEL_ID,
-                "New Messages",
+                context.getString(R.string.notif_ch_new_messages),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for new messages"
+                description = context.getString(R.string.notif_ch_new_messages_desc)
                 setShowBadge(true)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 250, 100, 250)
@@ -288,10 +288,10 @@ object NotificationHelper {
 
             val socialChannel = NotificationChannel(
                 SOCIAL_CHANNEL_ID,
-                "Friend Requests & Social",
+                context.getString(R.string.notif_ch_friend_requests),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Friend requests, acceptances, and social updates"
+                description = context.getString(R.string.notif_ch_friend_requests_desc)
                 setShowBadge(true)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 300, 100, 300)
@@ -306,10 +306,10 @@ object NotificationHelper {
 
             val mediaChannel = NotificationChannel(
                 MEDIA_CHANNEL_ID,
-                "Media Downloads",
+                context.getString(R.string.notif_ch_media_downloads),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Media download approvals and denials"
+                description = context.getString(R.string.notif_ch_media_downloads_desc)
                 setShowBadge(true)
                 enableVibration(true)
                 setSound(
@@ -323,10 +323,10 @@ object NotificationHelper {
 
             val chatChannel = NotificationChannel(
                 CHAT_CHANNEL_ID,
-                "Sync Service",
+                context.getString(R.string.notif_ch_sync_service),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Handles background message synchronization"
+                description = context.getString(R.string.notif_ch_sync_service_desc)
                 setShowBadge(false)
             }
 
@@ -343,23 +343,23 @@ object NotificationHelper {
 
     fun showIncomingCallNotification(context: Context, callerName: String, callerId: String, callType: String, callId: String = "", callerAvatarUrl: String? = null, offerSdp: String? = null) {
         if (currentActiveChatId == callerId) return
+        val effectiveCallId = callId.ifBlank { "incoming_${callerId}_${System.currentTimeMillis()}" }
         // Socket.IO, FCM and polling frequently report the same incoming call.
         // Presenting it more than once restarts the notification sound and
         // launches multiple ringing screens.
-        if (callId.isNotEmpty() && !presentedCallIds.add(callId)) {
-            android.util.Log.d("NotificationHelper", "Incoming call $callId already presented - ignoring duplicate")
+        if (!presentedCallIds.add(effectiveCallId)) {
+            android.util.Log.d("NotificationHelper", "Incoming call $effectiveCallId already presented - ignoring duplicate")
             return
         }
-        if (com.freetime.app.webrtc.CallSignaling.isBusyForIncoming(callId)) {
-            android.util.Log.d("NotificationHelper", "Busy - suppressing incoming call notification for $callId")
+        if (com.freetime.app.webrtc.CallSignaling.isBusyForIncoming(effectiveCallId)) {
+            presentedCallIds.remove(effectiveCallId)
+            android.util.Log.d("NotificationHelper", "Busy - suppressing incoming call notification for $effectiveCallId")
             return
         }
-        if (callId.isNotEmpty()) {
-            callCallers[callId] = callerId
-            com.freetime.app.webrtc.CallSignaling.rememberIncoming(
-                callId, callerId, callerName, callType, offerSdp.orEmpty()
-            )
-        }
+        callCallers[effectiveCallId] = callerId
+        com.freetime.app.webrtc.CallSignaling.rememberIncoming(
+            effectiveCallId, callerId, callerName, callType, offerSdp.orEmpty()
+        )
         createNotificationChannels(context)
 
         var wakeLock: PowerManager.WakeLock? = null
@@ -376,26 +376,25 @@ object NotificationHelper {
             putExtra("CALLER_NAME", callerName)
             putExtra("CALLER_ID", callerId)
             putExtra("CALL_TYPE", callType)
-            putExtra("CALL_ID", callId)
+            putExtra("CALL_ID", effectiveCallId)
             if (!callerAvatarUrl.isNullOrEmpty()) putExtra("CALLER_AVATAR", callerAvatarUrl)
             if (!offerSdp.isNullOrEmpty()) putExtra("OFFER_SDP", offerSdp)
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(context, callerId.hashCode() + 9000, fullScreenIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val acceptIntent = Intent(context, com.freetime.app.IncomingCallActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("CALLER_NAME", callerName)
+        val acceptIntent = Intent(context, com.freetime.app.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("CHAT_ID", callerId)
             putExtra("CALLER_ID", callerId)
+            putExtra("CALL_ID", effectiveCallId)
+            putExtra("ACCEPT_CALL", true)
             putExtra("CALL_TYPE", callType)
-            putExtra("CALL_ID", callId)
-            if (!callerAvatarUrl.isNullOrEmpty()) putExtra("CALLER_AVATAR", callerAvatarUrl)
-            if (!offerSdp.isNullOrEmpty()) putExtra("OFFER_SDP", offerSdp)
         }
         val acceptPendingIntent = PendingIntent.getActivity(context, callerId.hashCode() + 9001, acceptIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         val declineIntent = Intent(context, com.freetime.app.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("DECLINE_CALL", callId)
+            putExtra("DECLINE_CALL", effectiveCallId)
             putExtra("CALLER_ID", callerId)
         }
         val declinePendingIntent = PendingIntent.getActivity(context, callerId.hashCode() + 9002, declineIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -407,7 +406,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Incoming $callType Call")
+            .setContentTitle(context.getString(R.string.notif_incoming_call, callType))
             .setContentText("$callerName is calling you")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -430,6 +429,8 @@ object NotificationHelper {
                 connection.doInput = true
                 connection.connectTimeout = 20000
                 connection.readTimeout = 20000
+                val token = com.freetime.app.data.local.SharedPreferencesHelper(context).getToken()
+                if (!token.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer $token")
                 val input = connection.getInputStream()
                 val bitmap = BitmapFactory.decodeStream(input)
                 if (bitmap != null) {
@@ -440,7 +441,8 @@ object NotificationHelper {
         }
 
         com.freetime.app.services.CallForegroundService.start(
-            context, callId, true, callType, callerName
+            context, effectiveCallId, true, callType, callerName,
+            callerId, callerAvatarUrl.orEmpty(), offerSdp.orEmpty()
         )
 
         try {
@@ -466,6 +468,7 @@ object NotificationHelper {
         val previewKey = "msg:$senderId:$messagePreview"
         if (dedupKey != previewKey && shouldSuppressNotification(context, previewKey)) return
         if (currentActiveChatId == senderId) return
+        if (isAppInForeground) return
         if (!isMessagesNotifyEnabled(context)) return
         if (SharedPreferencesHelper(context).isUserMuted(senderId)) {
             android.util.Log.d("NotificationHelper", "Suppressed notification from muted user: $senderId")
@@ -571,7 +574,7 @@ object NotificationHelper {
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
             .setContentTitle("FreeTime")
-            .setContentText("New messages")
+            .setContentText(context.getString(R.string.notif_new_messages))
             .setGroup(MESSAGE_GROUP_KEY)
             .setGroupSummary(true)
             .setContentIntent(summaryPendingIntent)
@@ -611,7 +614,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.freetime_logo))
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("FreeTime servers are offline")
+            .setContentTitle(context.getString(R.string.notif_servers_offline))
             .setContentText("Private text and sticker messages are saved locally and delivered directly when a peer is reachable. Group chats, sync and profile updates are disabled.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("FreeTime servers are offline. Private text and sticker messages are saved locally and delivered directly when a peer is reachable. Group chats, sync and profile updates are disabled."))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -654,7 +657,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.freetime_logo))
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Connection to server is unstable")
+            .setContentTitle(context.getString(R.string.notif_server_unstable))
             .setContentText("Your connection with the FreeTime servers is unstable. Some messages or media might take a while to be sent.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Your connection with the FreeTime servers is unstable. Note that some messages or media might take a while to be sent."))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -724,7 +727,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Friend Request")
+            .setContentTitle(context.getString(R.string.notif_friend_request))
             .setContentText("$senderName sent you a friend request")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_SOCIAL)
@@ -762,6 +765,7 @@ object NotificationHelper {
         val dedupKey = "grp_msg:$groupId:$senderName:$messagePreview"
         if (shouldSuppressNotification(context, dedupKey)) return
         if (currentActiveChatId == groupId) return
+        if (isAppInForeground) return
         markShown(dedupKey)
 
         val isGroupEnabled = isGroupUpdatesNotifyEnabled(context)
@@ -885,7 +889,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Friend Request Accepted")
+            .setContentTitle(context.getString(R.string.notif_friend_request_accepted))
             .setContentText("$friendName accepted your request!")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_SOCIAL)
@@ -897,8 +901,15 @@ object NotificationHelper {
         } catch (e: SecurityException) {}
     }
 
-    fun showMediaDownloadRequestNotification(context: Context, requesterName: String, mediaId: String) {
-        val dedupKey = "media_request:$mediaId"
+    fun showMediaDownloadRequestNotification(
+        context: Context,
+        requesterName: String,
+        mediaId: String,
+        chatId: String = "",
+        messageId: String = "",
+        groupId: String = ""
+    ) {
+        val dedupKey = "media_request:$mediaId:$messageId"
         if (shouldSuppressNotification(context, dedupKey)) return
         markShown(dedupKey)
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -908,15 +919,24 @@ object NotificationHelper {
 
         val intent = Intent(context, com.freetime.app.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("NAVIGATE_TO", "mediaRequests")
+            if (groupId.isNotBlank()) {
+                putExtra("NAVIGATE_TO", "groupChat")
+                putExtra("GROUP_ID", groupId)
+            } else if (chatId.isNotBlank()) {
+                putExtra("CHAT_ID", chatId)
+            } else {
+                putExtra("NAVIGATE_TO", "mediaRequests")
+            }
+            putExtra("TARGET_MEDIA_ID", mediaId)
+            if (messageId.isNotBlank()) putExtra("TARGET_MESSAGE_ID", messageId)
         }
-        val pendingIntent = PendingIntent.getActivity(context, mediaId.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pendingIntent = PendingIntent.getActivity(context, (mediaId + messageId).hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         val notificationBuilder = NotificationCompat.Builder(context, MEDIA_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Download Request")
+            .setContentTitle(context.getString(R.string.notif_download_request))
             .setContentText("$requesterName wants to download your media")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
@@ -946,8 +966,8 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Download Approved")
-            .setContentText("Your request for \"$mediaName\" was approved")
+            .setContentTitle(context.getString(R.string.notif_download_approved))
+            .setContentText(context.getString(R.string.notif_download_approved_text, mediaName))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -963,8 +983,8 @@ object NotificationHelper {
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
 
-            .setContentTitle("Download Denied")
-            .setContentText("Request for \"$mediaName\" denied${if (reason != null) ": $reason" else ""}")
+            .setContentTitle(context.getString(R.string.notif_download_denied))
+            .setContentText(context.getString(R.string.notif_download_denied_text, mediaName) + if (reason != null) ": $reason" else "")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
 
@@ -978,8 +998,8 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Download Complete")
-            .setContentText("\"$fileName\" saved to gallery")
+            .setContentTitle(context.getString(R.string.notif_download_complete))
+            .setContentText(context.getString(R.string.notif_download_complete_text, fileName))
             .setAutoCancel(true)
 
         try {
@@ -992,8 +1012,8 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Download Failed")
-            .setContentText("Failed to save \"$fileName\": $error")
+            .setContentTitle(context.getString(R.string.notif_download_failed))
+            .setContentText(context.getString(R.string.notif_download_failed_text, fileName, error))
             .setAutoCancel(true)
 
         try {
@@ -1005,7 +1025,7 @@ object NotificationHelper {
         val dedupKey = "group_action:$groupId:$memberName:$action"
         if (shouldSuppressNotification(context, dedupKey)) return
         markShown(dedupKey)
-        val actionText = "$memberName $action $groupName"
+        val actionText = context.getString(R.string.notif_group_action_text, memberName, action, groupName)
         val notificationBuilder = NotificationCompat.Builder(context, SOCIAL_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
@@ -1035,8 +1055,8 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Group Invite")
-            .setContentText("$inviterName invited you to $groupName")
+            .setContentTitle(context.getString(R.string.notif_group_invite))
+            .setContentText(context.getString(R.string.notif_group_invite_text, inviterName, groupName))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -1061,7 +1081,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Group Vote: $groupName")
+            .setContentTitle(context.getString(R.string.notif_group_vote, groupName))
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
@@ -1099,15 +1119,16 @@ object NotificationHelper {
         }
         val pendingIntent = PendingIntent.getActivity(context, callerId.hashCode() + 10000, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val notificationBuilder = NotificationCompat.Builder(context, CALL_CHANNEL_ID)
+        val notificationBuilder = NotificationCompat.Builder(context, CALL_SILENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
-            .setContentTitle("Missed Call")
-            .setContentText("You missed a call from $callerName")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentTitle(context.getString(R.string.notif_missed_call))
+            .setContentText(context.getString(R.string.notif_missed_call_text, callerName))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
             .setContentIntent(pendingIntent)
+            .setSilent(true)
             .setAutoCancel(true)
 
         try {
@@ -1121,8 +1142,8 @@ object NotificationHelper {
             .setLargeIcon(createFTBitmap())
             .setColor(context.getColor(R.color.notification_color))
             .setSubText("FreeTime")
-            .setContentTitle("Call ended")
-            .setContentText("Call with $callerName lasted $duration")
+            .setContentTitle(context.getString(R.string.call_ended))
+            .setContentText(context.getString(R.string.notif_call_duration_text, callerName, duration))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
 
@@ -1134,6 +1155,7 @@ object NotificationHelper {
     fun showRoomMessageNotification(context: Context, roomName: String, senderName: String, messagePreview: String, roomId: String) {
         val dedupKey = "room_msg:$roomId:$senderName:$messagePreview"
         if (shouldSuppressNotification(context, dedupKey)) return
+        if (isAppInForeground) return
         if (!isMessagesNotifyEnabled(context)) return
         markShown(dedupKey)
         val intent = Intent(context, com.freetime.app.MainActivity::class.java).apply {
@@ -1218,8 +1240,8 @@ object NotificationHelper {
             .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.freetime_logo))
             .setColor(context.getColor(R.color.notification_color))
             .setSubText("FreeTime")
-            .setContentTitle("Ongoing Call")
-            .setContentText("In call with $recipientName")
+            .setContentTitle(context.getString(R.string.notif_ongoing_call))
+            .setContentText(context.getString(R.string.notif_in_call_with, recipientName))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)

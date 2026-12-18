@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,12 +75,12 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
             }
             result.onFailure { error ->
                 android.util.Log.e("FREETIME_REQUESTS", "FriendRequestsScreen: Error: ${error.message}")
-                errorMessage = "Failed to load requests: ${error.message ?: "Unknown error"}"
+                errorMessage = context.getString(com.freetime.app.R.string.home_failed_to_load_requests_format, error.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                 pendingRequests = emptyList()
             }
         } catch (e: Exception) {
             android.util.Log.e("FREETIME_REQUESTS", "FriendRequestsScreen: Exception: ${e.message}")
-            errorMessage = "Error: ${e.message ?: "Unknown error"}"
+            errorMessage = context.getString(com.freetime.app.R.string.home_error_format, e.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
             pendingRequests = emptyList()
         } finally {
             isLoading = false
@@ -96,7 +97,7 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                 pendingRequests = pendingRequests.filter { it.senderId != data.userId }
 
                 if (pendingRequests.isEmpty()) {
-                    errorMessage = " No more pending requests!"
+                    errorMessage = context.getString(com.freetime.app.R.string.home_no_more_pending_requests_status)
                 }
             }
 
@@ -151,7 +152,7 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                 }
 
                 Text(
-                    "Friend Requests",
+                    stringResource(com.freetime.app.R.string.home_friend_requests),
                     color = CyberpunkTheme.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -201,7 +202,7 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        "Notification Settings",
+                        stringResource(com.freetime.app.R.string.home_notification_settings),
                         color = CyberpunkTheme.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -221,13 +222,13 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Friend Requests",
+                                stringResource(com.freetime.app.R.string.home_friend_requests),
                                 color = CyberpunkTheme.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "Get notified when someone sends a friend request",
+                                stringResource(com.freetime.app.R.string.home_notify_when_friend_request),
                                 color = CyberpunkTheme.LightGray,
                                 fontSize = 11.sp
                             )
@@ -262,13 +263,13 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Notification Sound",
+                                stringResource(com.freetime.app.R.string.home_notification_sound),
                                 color = CyberpunkTheme.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "Play sound for notifications",
+                                stringResource(com.freetime.app.R.string.home_play_sound_for_notifications),
                                 color = CyberpunkTheme.LightGray,
                                 fontSize = 11.sp
                             )
@@ -350,13 +351,13 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                             modifier = Modifier.size(64.dp)
                         )
                         Text(
-                            "No pending requests",
+                            stringResource(com.freetime.app.R.string.home_no_pending_requests),
                             color = CyberpunkTheme.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "When friends send you requests,\nthey'll appear here",
+                            stringResource(com.freetime.app.R.string.home_when_friends_send_requests),
                             color = CyberpunkTheme.LightGray,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(top = 8.dp)
@@ -387,11 +388,11 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                                             android.util.Log.d("FREETIME_REQUESTS", "Request accepted successfully: $message")
                                         }
                                         result.onFailure { error ->
-                                            errorMessage = "Failed to accept: ${error.message ?: "Unknown error"}"
+                                            errorMessage = context.getString(com.freetime.app.R.string.home_failed_to_accept_format, error.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                                             android.util.Log.e("FREETIME_REQUESTS", "Failed to accept request: ${error.message}")
                                         }
                                     } catch (e: Exception) {
-                                        errorMessage = "Error: ${e.message ?: "Unknown error"}"
+                                        errorMessage = context.getString(com.freetime.app.R.string.home_error_format, e.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                                         android.util.Log.e("FREETIME_REQUESTS", "Exception accepting request", e)
                                     }
                                 }
@@ -407,11 +408,11 @@ fun FriendRequestsScreen(onBackClick: () -> Unit = {}) {
                                             android.util.Log.d("FREETIME_REQUESTS", "Request declined successfully: $message")
                                         }
                                         result.onFailure { error ->
-                                            errorMessage = "Failed to decline: ${error.message ?: "Unknown error"}"
+                                            errorMessage = context.getString(com.freetime.app.R.string.home_failed_to_decline_format, error.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                                             android.util.Log.e("FREETIME_REQUESTS", "Failed to decline request: ${error.message}")
                                         }
                                     } catch (e: Exception) {
-                                        errorMessage = "Error: ${e.message ?: "Unknown error"}"
+                                        errorMessage = context.getString(com.freetime.app.R.string.home_error_format, e.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                                         android.util.Log.e("FREETIME_REQUESTS", "Exception declining request", e)
                                     }
                                 }
@@ -483,7 +484,7 @@ fun FriendRequestItemSimple(
                         maxLines = 1
                     )
                     Text(
-                        "Wants to be friends",
+                        stringResource(com.freetime.app.R.string.home_wants_to_be_friends),
                         color = CyberpunkTheme.LightGray,
                         fontSize = 11.sp,
                         maxLines = 1
@@ -507,7 +508,7 @@ fun FriendRequestItemSimple(
                     )
                 ) {
                     Text(
-                        "Decline",
+                        stringResource(com.freetime.app.R.string.home_decline),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = CyberpunkTheme.White
@@ -525,7 +526,7 @@ fun FriendRequestItemSimple(
                     )
                 ) {
                     Text(
-                        "Accept",
+                        stringResource(com.freetime.app.R.string.home_accept),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = CyberpunkTheme.White

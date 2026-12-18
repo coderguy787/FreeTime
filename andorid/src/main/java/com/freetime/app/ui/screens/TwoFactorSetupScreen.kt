@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -196,13 +197,13 @@ fun TwoFactorQRCodeStep(
         Spacer(modifier = Modifier.height(responsiveSpacingLarge(deviceSize)))
 
         Text(
-            "Scan QR Code",
+            stringResource(com.freetime.app.R.string.auth_scan_qr_code),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = PrimaryMagenta
         )
 
         Text(
-            "Open your authenticator app and scan this QR code",
+            stringResource(com.freetime.app.R.string.auth_scan_qr_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = Color.Gray,
             textAlign = TextAlign.Center,
@@ -239,7 +240,7 @@ fun TwoFactorQRCodeStep(
                 if (bitmap != null) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "QR Code",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_qr_code_cd),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit
                     )
@@ -248,7 +249,7 @@ fun TwoFactorQRCodeStep(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("QR code unavailable", color = Color.Red)
+                        Text(stringResource(com.freetime.app.R.string.auth_qr_code_unavailable), color = Color.Red)
                     }
                 }
             }
@@ -264,7 +265,7 @@ fun TwoFactorQRCodeStep(
                 verticalArrangement = Arrangement.spacedBy(responsiveSpacingSmall(deviceSize))
             ) {
                 Text(
-                    "Can't scan? Enter manually:",
+                    stringResource(com.freetime.app.R.string.auth_cant_scan_enter_manually),
                     color = Color.Gray,
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -285,7 +286,7 @@ fun TwoFactorQRCodeStep(
                 Button(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        val clip = android.content.ClipData.newPlainText("Secret", secret)
+                        val clip = android.content.ClipData.newPlainText(context.getString(com.freetime.app.R.string.auth_secret_clip_label), secret)
                         clipboard.setPrimaryClip(clip)
                     },
                     modifier = Modifier
@@ -294,7 +295,7 @@ fun TwoFactorQRCodeStep(
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryMagenta),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Copy Secret", fontSize = responsiveBodySmallFont(deviceSize), fontWeight = FontWeight.Bold)
+                    Text(stringResource(com.freetime.app.R.string.auth_copy_secret), fontSize = responsiveBodySmallFont(deviceSize), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -310,7 +311,7 @@ fun TwoFactorQRCodeStep(
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryMagenta),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("I've Scanned the Code", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(com.freetime.app.R.string.auth_i_scanned_code), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -339,19 +340,19 @@ fun TwoFactorVerifySetupStep(
 
         Icon(
             Icons.Filled.Lock,
-            contentDescription = "Verify",
+            contentDescription = stringResource(com.freetime.app.R.string.auth_verify),
             tint = PrimaryMagenta,
             modifier = Modifier.size(responsiveIconLarge(deviceSize))
         )
 
         Text(
-            "Verify Your Code",
+            stringResource(com.freetime.app.R.string.auth_verify_your_code),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = PrimaryMagenta
         )
 
         Text(
-            "Enter the 6-digit code from your authenticator app",
+            stringResource(com.freetime.app.R.string.auth_enter_6digit_from_app),
             style = MaterialTheme.typography.bodyMedium,
             color = Color.Gray,
             textAlign = TextAlign.Center,
@@ -361,7 +362,7 @@ fun TwoFactorVerifySetupStep(
         OutlinedTextField(
             value = totpCode,
             onValueChange = { if (it.length <= 6) onTotpChange(it) },
-            label = { Text("6-Digit Code", color = Color.Gray) },
+            label = { Text(stringResource(com.freetime.app.R.string.auth_6digit_code_label), color = Color.Gray) },
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 480.dp)
@@ -427,7 +428,7 @@ fun TwoFactorVerifySetupStep(
                     strokeWidth = 2.dp
                 )
             } else {
-                Text("Verify Code", fontWeight = FontWeight.Bold, fontSize = responsiveBodySmallFont(deviceSize))
+                Text(stringResource(com.freetime.app.R.string.auth_verify_code_button), fontWeight = FontWeight.Bold, fontSize = responsiveBodySmallFont(deviceSize))
             }
         }
     }
@@ -454,20 +455,20 @@ fun TwoFactorBackupCodesStep(
 
         Icon(
             Icons.Filled.Save,
-            contentDescription = "Backup",
+            contentDescription = stringResource(com.freetime.app.R.string.auth_backup_cd),
             tint = PrimaryMagenta,
             modifier = Modifier.size(responsiveIconLarge(deviceSize))
         )
 
         Text(
-            "Save Your Backup Codes",
+            stringResource(com.freetime.app.R.string.auth_save_backup_codes),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = PrimaryMagenta,
             textAlign = TextAlign.Center
         )
 
         Text(
-            " Store these codes in a safe place\nEach code can be used once if you lose your authenticator",
+            stringResource(com.freetime.app.R.string.auth_backup_codes_warning),
             style = MaterialTheme.typography.bodySmall,
             color = Color(0xFFFFB74D),
             textAlign = TextAlign.Center,
@@ -520,10 +521,10 @@ fun TwoFactorBackupCodesStep(
         Button(
             onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                val clip = android.content.ClipData.newPlainText("Backup Codes", backupCodes.joinToString("\n"))
+                val clip = android.content.ClipData.newPlainText(context.getString(com.freetime.app.R.string.auth_backup_codes_clip_label), backupCodes.joinToString("\n"))
                 clipboard.setPrimaryClip(clip)
                 codesCopied = true
-                Toast.makeText(context, "Codes copied to clipboard", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.auth_codes_copied_toast), Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier
                 .fillMaxWidth(if (deviceSize == DeviceSize.PHONE) 1f else 0.8f)
@@ -531,7 +532,7 @@ fun TwoFactorBackupCodesStep(
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryMagenta),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text(if (codesCopied) " Codes Copied" else "Copy All Codes", fontWeight = FontWeight.Bold, fontSize = responsiveBodySmallFont(deviceSize))
+            Text(if (codesCopied) stringResource(com.freetime.app.R.string.auth_codes_copied_button) else stringResource(com.freetime.app.R.string.auth_copy_all_codes), fontWeight = FontWeight.Bold, fontSize = responsiveBodySmallFont(deviceSize))
         }
 
         Spacer(modifier = Modifier.height(responsiveSpacingMedium(deviceSize)))
@@ -544,7 +545,7 @@ fun TwoFactorBackupCodesStep(
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryMagenta),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Continue to App", fontWeight = FontWeight.Bold, fontSize = responsiveBodySmallFont(deviceSize))
+            Text(stringResource(com.freetime.app.R.string.auth_continue_to_app), fontWeight = FontWeight.Bold, fontSize = responsiveBodySmallFont(deviceSize))
         }
     }
 }
@@ -623,11 +624,11 @@ suspend fun verifyAuthenticatorCode(
             }
             onSuccess()
         } else {
-            onError(verifyResponse.error ?: "Code verification failed")
+            onError(verifyResponse.error ?: context.getString(com.freetime.app.R.string.auth_code_verification_failed))
         }
     } catch (e: Exception) {
         android.util.Log.e("TwoFactorSetup", "Verify error: ${e.message}", e)
-        onError(e.message ?: "Connection error")
+        onError(e.message ?: context.getString(com.freetime.app.R.string.auth_connection_error))
     } finally {
         setLoading(false)
     }
@@ -647,7 +648,7 @@ fun ErrorRetryScreen(
     ) {
         Icon(
             Icons.Filled.Error,
-            contentDescription = "Error",
+            contentDescription = stringResource(com.freetime.app.R.string.auth_error_cd),
             tint = Color.Red,
             modifier = Modifier.size(64.dp)
         )
@@ -655,7 +656,7 @@ fun ErrorRetryScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            "Setup Failed",
+            stringResource(com.freetime.app.R.string.auth_setup_failed),
             style = MaterialTheme.typography.headlineSmall,
             color = Color.White
         )
@@ -679,7 +680,7 @@ fun ErrorRetryScreen(
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryMagenta),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Retry", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(com.freetime.app.R.string.auth_retry), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }

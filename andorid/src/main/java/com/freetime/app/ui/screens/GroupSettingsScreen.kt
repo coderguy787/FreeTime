@@ -1,5 +1,7 @@
 package com.freetime.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -126,11 +128,11 @@ fun GroupSettingsScreen(
                     isAdmin = adminList.contains(currentUserId)
                 },
                 onFailure = { error ->
-                    errorMessage = "Failed to load group: ${error.message}"
+                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_group, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                 }
             )
         } catch (e: Exception) {
-            errorMessage = "Failed to load group: ${e.message}"
+            errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_group, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
         } finally {
             isLoading = false
         }
@@ -138,7 +140,7 @@ fun GroupSettingsScreen(
 
     fun updateGroup() {
         if (groupName.isBlank()) {
-            errorMessage = "Group name cannot be empty"
+            errorMessage = context.getString(com.freetime.app.R.string.grp_group_name_empty)
             return
         }
 
@@ -151,15 +153,15 @@ fun GroupSettingsScreen(
                         apiService.getGroupDetails(groupId).onSuccess { loadedGroup ->
                             group = loadedGroup
                             onGroupUpdated(loadedGroup)
-                            successMessage = "Group updated successfully!"
+                            successMessage = context.getString(com.freetime.app.R.string.grp_group_updated)
                         }
                     },
                     onFailure = { error ->
-                        errorMessage = "Failed to update group: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_update_group, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                     }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error updating group: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_updating_group, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isUpdating = false
             }
@@ -180,13 +182,13 @@ fun GroupSettingsScreen(
                     },
                     onFailure = { error ->
                         android.util.Log.e("GROUP_DELETE", "Failed to delete group: ${error.message}")
-                        errorMessage = "Failed to delete group: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_delete_group, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                         isDeleting = false
                     }
                 )
             } catch (e: Exception) {
                 android.util.Log.e("GROUP_DELETE", "Error deleting group: ${e.message}")
-                errorMessage = "Error deleting group: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_deleting_group, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                 isDeleting = false
             }
         }
@@ -206,12 +208,12 @@ fun GroupSettingsScreen(
                     },
                     onFailure = { error ->
                         android.util.Log.e("GROUP_LEAVE", "Failed to leave group: ${error.message}")
-                        errorMessage = "Failed to leave group: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_leave_group, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                         isLeaving = false
                     }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error leaving group: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_leaving_group, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                 isLeaving = false
             }
         }
@@ -226,14 +228,14 @@ fun GroupSettingsScreen(
                     onSuccess = { code ->
                         inviteCode = code
                         inviteLink = ""
-                        successMessage = "One-time code generated! It works exactly once for 24 hours."
+                        successMessage = context.getString(com.freetime.app.R.string.grp_one_time_code_generated)
                     },
                     onFailure = { error ->
-                        errorMessage = "Failed to generate code: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_generate_code, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                     }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error generating code: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_generating_code, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isGeneratingCode = false
             }
@@ -249,14 +251,14 @@ fun GroupSettingsScreen(
                     onSuccess = {
                         inviteCode = ""
                         inviteLink = ""
-                        successMessage = "Unused join codes revoked"
+                        successMessage = context.getString(com.freetime.app.R.string.grp_unused_codes_revoked)
                     },
                     onFailure = { error ->
-                        errorMessage = "Failed to revoke code: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_revoke_code, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                     }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error revoking code: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_revoking_code, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isRevokingCode = false
             }
@@ -279,11 +281,11 @@ fun GroupSettingsScreen(
                         }
                     },
                     onFailure = { error ->
-                        errorMessage = "Failed to load friends: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_friends_colon, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                     }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error loading friends: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_loading_friends, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 loadingFriendsForGroup = false
             }
@@ -299,18 +301,18 @@ fun GroupSettingsScreen(
                 val result = apiService.inviteToGroup(groupId, selectedFriendsToAdd.toList())
                 result.fold(
                     onSuccess = {
-                        successMessage = "Friends added successfully!"
+                        successMessage = context.getString(com.freetime.app.R.string.grp_friends_added)
                         showAddFriends = false
                         selectedFriendsToAdd = emptySet()
                         val updatedResult = apiService.getGroupDetails(groupId)
                         updatedResult.onSuccess { group = it }
                     },
                     onFailure = { error ->
-                        errorMessage = "Failed to add friends: ${error.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_add_friends, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                     }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error adding friends: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_adding_friends, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isAddingFriendsToGroup = false
             }
@@ -331,9 +333,9 @@ Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     IconButton(onClick = onBackClick) {
-        Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = accentColor)
+        Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(com.freetime.app.R.string.grp_back), tint = accentColor)
     }
-    Text("Group Settings", fontSize = 22.sp, color = accentColor, fontWeight = FontWeight.Bold)
+    Text(stringResource(com.freetime.app.R.string.grp_group_settings), fontSize = 22.sp, color = accentColor, fontWeight = FontWeight.Bold)
     
     Spacer(Modifier.size(16.dp))
     
@@ -345,7 +347,7 @@ Row(
             if (isUploadingPicture) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), color = accentColor, strokeWidth = 2.dp)
             } else {
-                Icon(Icons.Filled.PhotoCamera, contentDescription = "Update group picture", tint = accentColor)
+                Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(com.freetime.app.R.string.grp_update_group_picture), tint = accentColor)
             }
         }
     }
@@ -374,7 +376,7 @@ Row(
             }
         } else if (group == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Group not found", color = Color.White)
+                Text(stringResource(com.freetime.app.R.string.grp_group_not_found), color = Color.White)
             }
         } else {
             Column(
@@ -383,12 +385,12 @@ Row(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Group Information", fontWeight = FontWeight.Bold, color = Color.Gray)
+                Text(stringResource(com.freetime.app.R.string.grp_group_information), fontWeight = FontWeight.Bold, color = Color.Gray)
 
                 OutlinedTextField(
                     value = groupName,
                     onValueChange = { groupName = it },
-                    label = { Text("Group Name") },
+                    label = { Text(stringResource(com.freetime.app.R.string.grp_group_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
@@ -402,7 +404,7 @@ Row(
                 OutlinedTextField(
                     value = groupDescription,
                     onValueChange = { groupDescription = it },
-                    label = { Text("Description") },
+                    label = { Text(stringResource(com.freetime.app.R.string.grp_description)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
@@ -418,7 +420,7 @@ Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Private Group", color = Color.White)
+                    Text(stringResource(com.freetime.app.R.string.grp_private_group), color = Color.White)
                     Switch(
                         checked = isPrivate,
                         onCheckedChange = { isPrivate = it },
@@ -438,14 +440,14 @@ Row(
                 ) {
                     if (isUpdating) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(24.dp))
                     else {
-                        val buttonText = if (isAdmin) "Update Settings" else "Update Description"
+                        val buttonText = if (isAdmin) stringResource(com.freetime.app.R.string.grp_update_settings) else stringResource(com.freetime.app.R.string.grp_update_description)
                         Text(buttonText, color = Color.Black)
                     }
                 }
 
                 HorizontalDivider(color = Color.DarkGray)
 
-                Text("Invitations", fontWeight = FontWeight.Bold, color = Color.Gray)
+                Text(stringResource(com.freetime.app.R.string.grp_invitations), fontWeight = FontWeight.Bold, color = Color.Gray)
 
                 if (inviteCode.isNotEmpty()) {
                     Card(
@@ -459,20 +461,20 @@ Row(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("One-Time Join Code", color = Color.Gray, fontSize = 12.sp)
+                                Text(stringResource(com.freetime.app.R.string.grp_one_time_join_code), color = Color.Gray, fontSize = 12.sp)
                                 Text(inviteCode, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Text("Works exactly once \u00b7 expires after 24 h", color = Color.Gray, fontSize = 11.sp)
+                                Text(stringResource(com.freetime.app.R.string.grp_works_once_expires), color = Color.Gray, fontSize = 11.sp)
                             }
                             Row {
                                 IconButton(onClick = {
                                     clipboardManager.setText(AnnotatedString(inviteCode))
-                                    successMessage = "Code copied to clipboard!"
+                                    successMessage = context.getString(com.freetime.app.R.string.grp_code_copied_clipboard)
                                 }) {
-                                    Icon(Icons.Filled.ContentCopy, "Copy Code", tint = accentColor)
+                                    Icon(Icons.Filled.ContentCopy, stringResource(com.freetime.app.R.string.grp_copy_code), tint = accentColor)
                                 }
                                 if (isAdmin) {
                                     IconButton(onClick = { revokeInviteCode() }, enabled = !isRevokingCode) {
-                                        Icon(Icons.Filled.Delete, "Revoke", tint = Color.Red)
+                                        Icon(Icons.Filled.Delete, stringResource(com.freetime.app.R.string.grp_revoke), tint = Color.Red)
                                     }
                                 }
                             }
@@ -487,10 +489,10 @@ Row(
                             enabled = !isGeneratingCode
                         ) {
                             if (isGeneratingCode) CircularProgressIndicator(color = accentColor, modifier = Modifier.size(24.dp))
-                            else Text("Generate One-Time Code", color = Color.White)
+                            else Text(stringResource(com.freetime.app.R.string.grp_generate_one_time_code), color = Color.White)
                         }
                     } else {
-                        Text("No active invite code", color = Color.Gray)
+                        Text(stringResource(com.freetime.app.R.string.grp_no_active_invite_code), color = Color.Gray)
                     }
                 }
 
@@ -501,7 +503,7 @@ Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Members (${group?.members?.size ?: 0})", fontWeight = FontWeight.Bold, color = Color.Gray)
+                    Text(stringResource(com.freetime.app.R.string.grp_members_count, group?.members?.size ?: 0), fontWeight = FontWeight.Bold, color = Color.Gray)
                     if (isAdmin) {
                         TextButton(onClick = {
                             showAddFriends = true
@@ -509,7 +511,7 @@ Row(
                         }) {
                             Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Add Friends", color = accentColor)
+                            Text(stringResource(com.freetime.app.R.string.grp_add_friends), color = accentColor)
                         }
                     }
                 }
@@ -517,7 +519,7 @@ Row(
                 HorizontalDivider(color = Color.DarkGray)
 
                 if (group?.members.isNullOrEmpty()) {
-                    Text("No members", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                    Text(stringResource(com.freetime.app.R.string.grp_no_members), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
                 } else {
                     LazyColumn(
                         modifier = Modifier
@@ -540,7 +542,7 @@ Row(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        member.username ?: "Unknown User",
+                                        member.username ?: stringResource(com.freetime.app.R.string.grp_unknown_user),
                                         color = getGroupSettingsMemberColor(member.tags, member.role, member.isSystemAdmin, member.isSystemModerator),
                                         fontWeight = FontWeight.Bold
                                     )
@@ -553,9 +555,9 @@ Row(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         if (isGroupOwner) {
-                                            Text(" Owner", color = Color(0xFFFFD700), fontSize = 10.sp)
+                                            Text(stringResource(com.freetime.app.R.string.grp_owner), color = Color(0xFFFFD700), fontSize = 10.sp)
                                         } else if (memberIsAdmin) {
-                                            Text(" Admin", color = accentColor, fontSize = 10.sp)
+                                            Text(stringResource(com.freetime.app.R.string.grp_admin), color = accentColor, fontSize = 10.sp)
                                         }
                                         if (member.tags.isNotEmpty()) {
                                             member.tags.take(2).forEach { tag ->
@@ -588,25 +590,25 @@ Row(
                                             val memberIsAdmin = adminList.contains(member.userId) || member.isAdmin
                                             if (!memberIsAdmin) {
                                                 DropdownMenuItem(
-                                                    text = { Text("Make Admin", color = Color.White) },
+                                                    text = { Text(stringResource(com.freetime.app.R.string.grp_make_admin), color = Color.White) },
                                                     onClick = {
                                                         coroutineScope.launch {
                                                             try {
                                                                 val result = apiService.promoteGroupAdmin(groupId, member.userId)
                                                                 result.fold(
                                                                     onSuccess = {
-                                                                        successMessage = "${member.username} is now admin"
+                                                                        successMessage = context.getString(com.freetime.app.R.string.grp_now_admin, member.username ?: context.getString(com.freetime.app.R.string.grp_unknown_user))
                                                                         apiService.getGroupDetails(groupId).onSuccess { updatedGroup ->
                                                                             group = updatedGroup
                                                                         }
                                                                         expandedMemberId = null
                                                                     },
                                                                     onFailure = { error ->
-                                                                        errorMessage = "Failed to promote member: ${error.message}"
+                                                                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_promote_member, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                                                     }
                                                                 )
                                                             } catch (e: Exception) {
-                                                                errorMessage = "Error: ${e.message}"
+                                                                errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                                             }
                                                         }
                                                     },
@@ -614,25 +616,25 @@ Row(
                                                 )
                                             } else {
                                                 DropdownMenuItem(
-                                                    text = { Text("Remove Admin", color = Color.Yellow) },
+                                                    text = { Text(stringResource(com.freetime.app.R.string.grp_remove_admin), color = Color.Yellow) },
                                                     onClick = {
                                                         coroutineScope.launch {
                                                             try {
                                                                 val result = apiService.demoteGroupAdmin(groupId, member.userId)
                                                                 result.fold(
                                                                     onSuccess = {
-                                                                        successMessage = "${member.username} is no longer admin"
+                                                                        successMessage = context.getString(com.freetime.app.R.string.grp_no_longer_admin, member.username ?: context.getString(com.freetime.app.R.string.grp_unknown_user))
                                                                         apiService.getGroupDetails(groupId).onSuccess { updatedGroup ->
                                                                             group = updatedGroup
                                                                         }
                                                                         expandedMemberId = null
                                                                     },
                                                                     onFailure = { error ->
-                                                                        errorMessage = "Failed to demote member: ${error.message}"
+                                                                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_demote_member, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                                                     }
                                                                 )
                                                             } catch (e: Exception) {
-                                                                errorMessage = "Error: ${e.message}"
+                                                                errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                                             }
                                                         }
                                                     },
@@ -640,25 +642,25 @@ Row(
                                                 )
                                             }
                                             DropdownMenuItem(
-                                                text = { Text("Remove Member", color = Color.Red) },
+                                                text = { Text(stringResource(com.freetime.app.R.string.grp_remove_member), color = Color.Red) },
                                                 onClick = {
                                                     coroutineScope.launch {
                                                         try {
                                                             val result = apiService.removeGroupMember(groupId, member.userId)
                                                             result.fold(
                                                                 onSuccess = {
-                                                                    successMessage = "${member.username} removed"
+                                                                    successMessage = context.getString(com.freetime.app.R.string.grp_member_removed, member.username ?: context.getString(com.freetime.app.R.string.grp_unknown_user))
                                                                     apiService.getGroupDetails(groupId).onSuccess { updatedGroup ->
                                                                         group = updatedGroup
                                                                     }
                                                                     expandedMemberId = null
                                                                 },
                                                                 onFailure = { error ->
-                                                                    errorMessage = "Failed to remove member: ${error.message}"
+                                                                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_remove_member, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                                                 }
                                                             )
                                                         } catch (e: Exception) {
-                                                            errorMessage = "Error: ${e.message}"
+                                                            errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                                         }
                                                     }
                                                 },
@@ -673,7 +675,7 @@ Row(
                 }
 
                 HorizontalDivider(color = Color.DarkGray)
-                Text("Actions", fontWeight = FontWeight.Bold, color = Color.Gray)
+                Text(stringResource(com.freetime.app.R.string.grp_actions), fontWeight = FontWeight.Bold, color = Color.Gray)
 
                 Button(
                     onClick = { showLeaveConfirm = true },
@@ -683,7 +685,7 @@ Row(
                 ) {
                     Icon(Icons.Filled.ExitToApp, null, tint = Color.Red)
                     Spacer(Modifier.width(8.dp))
-                    Text("Leave Group", color = Color.Red)
+                    Text(stringResource(com.freetime.app.R.string.grp_leave_group), color = Color.Red)
                 }
 
                 if (isAdmin) {
@@ -694,7 +696,7 @@ Row(
                     ) {
                         Icon(Icons.Filled.Delete, null, tint = Color.White)
                         Spacer(Modifier.width(8.dp))
-                        Text("Delete Group", color = Color.White)
+                        Text(stringResource(com.freetime.app.R.string.grp_delete_group), color = Color.White)
                     }
                 }
 
@@ -705,8 +707,8 @@ Row(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Group", color = Color.White) },
-            text = { Text("Are you sure you want to delete this group? This action cannot be undone.", color = Color.White) },
+            title = { Text(stringResource(com.freetime.app.R.string.grp_delete_group), color = Color.White) },
+            text = { Text(stringResource(com.freetime.app.R.string.grp_delete_group_confirm), color = Color.White) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -715,12 +717,12 @@ Row(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) {
-                    Text("Delete")
+                    Text(stringResource(com.freetime.app.R.string.grp_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = accentColor)
+                    Text(stringResource(com.freetime.app.R.string.grp_cancel), color = accentColor)
                 }
             },
             containerColor = CyberpunkTheme.DarkGray
@@ -730,8 +732,8 @@ Row(
     if (showLeaveConfirm) {
         AlertDialog(
             onDismissRequest = { showLeaveConfirm = false },
-            title = { Text("Leave Group", color = Color.White) },
-            text = { Text("Are you sure you want to leave this group?", color = Color.White) },
+            title = { Text(stringResource(com.freetime.app.R.string.grp_leave_group), color = Color.White) },
+            text = { Text(stringResource(com.freetime.app.R.string.grp_leave_group_confirm), color = Color.White) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -740,12 +742,12 @@ Row(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) {
-                    Text("Leave")
+                    Text(stringResource(com.freetime.app.R.string.grp_leave))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLeaveConfirm = false }) {
-                    Text("Cancel", color = accentColor)
+                    Text(stringResource(com.freetime.app.R.string.grp_cancel), color = accentColor)
                 }
             },
             containerColor = CyberpunkTheme.DarkGray
@@ -755,7 +757,7 @@ Row(
     groupPictureToCrop?.let { uri ->
         AvatarCropDialog(
             imageUri = uri,
-            title = "Position group photo",
+            title = stringResource(com.freetime.app.R.string.grp_position_group_photo),
             onDismiss = { groupPictureToCrop = null },
             onCropped = { croppedUri ->
                 groupPictureToCrop = null
@@ -773,15 +775,15 @@ Row(
                                         group = loadedGroup
                                         onGroupUpdated(loadedGroup)
                                     }
-                                    successMessage = "Group picture updated successfully!"
+                                    successMessage = context.getString(com.freetime.app.R.string.grp_group_picture_updated)
                                 },
                                 onFailure = { error ->
-                                    errorMessage = "Failed to upload picture: ${error.message}"
+                                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_upload_picture, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                 }
                             )
                         }
                     } catch (e: Exception) {
-                        errorMessage = "Error uploading picture: ${e.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_error_uploading_picture, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                     } finally {
                         isUploadingPicture = false
                     }
@@ -801,7 +803,7 @@ Row(
                     .fillMaxHeight(0.7f)
                     .padding(16.dp)
             ) {
-                Text("Add Friends to Group", color = accentColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(com.freetime.app.R.string.grp_add_friends_to_group), color = accentColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
 
                 if (loadingFriendsForGroup) {
@@ -810,7 +812,7 @@ Row(
                     }
                 } else if (friendsNotInGroup.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No friends to add", color = Color.Gray)
+                        Text(stringResource(com.freetime.app.R.string.grp_no_friends_to_add), color = Color.Gray)
                     }
                 } else {
                     LazyColumn(
@@ -853,7 +855,7 @@ Row(
                         enabled = selectedFriendsToAdd.isNotEmpty() && !isAddingFriendsToGroup
                     ) {
                         if (isAddingFriendsToGroup) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(24.dp))
-                        else Text("Add Selected (${selectedFriendsToAdd.size})", color = Color.Black)
+                        else Text(stringResource(com.freetime.app.R.string.grp_add_selected_count, selectedFriendsToAdd.size), color = Color.Black)
                     }
                 }
                 Spacer(Modifier.height(32.dp))

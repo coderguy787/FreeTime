@@ -33,6 +33,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -116,7 +117,11 @@ import com.freetime.app.ui.composables.stickerIdFromContent
 // Moved from ModernChatScreen.kt to reduce file size
 
 @Composable
-fun EmptyChatMessage(mascotVisible: Boolean) {
+fun EmptyChatMessage(
+    mascotVisible: Boolean,
+    mascotRes: Int = R.drawable.open_arms,
+    subtitle: String? = null
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -125,24 +130,24 @@ fun EmptyChatMessage(mascotVisible: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (mascotVisible) {
-            // Mascot placeholder
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(id = R.drawable.freetime_logo),
-                contentDescription = "Freetime mascot",
+                painter = androidx.compose.ui.res.painterResource(id = mascotRes),
+                contentDescription = stringResource(com.freetime.app.R.string.chat_freetime_mascot_cd),
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(120.dp)
+                modifier = Modifier.size(140.dp)
             )
         }
 
         Text(
-            "No messages yet",
+            stringResource(com.freetime.app.R.string.chat_no_messages_yet),
             color = CyberpunkTheme.LightGray,
             fontSize = 18.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
         )
 
+        val defaultSubtitleText = stringResource(com.freetime.app.R.string.chat_empty_subtitle_default)
         Text(
-            "Say hello to get things rolling",
+            subtitle ?: defaultSubtitleText,
             color = CyberpunkTheme.LightGray,
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 8.dp)
@@ -193,7 +198,7 @@ fun AnnouncementChatHeader(
 
                 Image(
                     painter = painterResource(id = com.freetime.app.R.drawable.saying),
-                    contentDescription = "Announcement Mascot",
+                    contentDescription = stringResource(com.freetime.app.R.string.chat_announcement_mascot_cd),
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
@@ -209,7 +214,7 @@ fun AnnouncementChatHeader(
                         fontSize = 16.sp
                     )
                     Text(
-                        "Admin",
+                        stringResource(com.freetime.app.R.string.chat_admin),
                         color = Color.White.copy(alpha = 0.7f),
                         fontSize = 12.sp
                     )
@@ -284,7 +289,7 @@ fun EmojiPicker(
         }
         Spacer(modifier = Modifier.height(8.dp))
         TextButton(onClick = onDismiss) {
-            Text("Done", color = CyberpunkTheme.CyberCyan, fontSize = 14.sp)
+            Text(stringResource(com.freetime.app.R.string.chat_done), color = CyberpunkTheme.CyberCyan, fontSize = 14.sp)
         }
     }
 }
@@ -332,10 +337,10 @@ fun ReactionPicker(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TextButton(onClick = { onReplyClick(); onDismiss() }) {
-                    Text("Reply", color = CyberpunkTheme.CyberCyan)
+                    Text(stringResource(com.freetime.app.R.string.chat_reply), color = CyberpunkTheme.CyberCyan)
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Dismiss", color = CyberpunkTheme.LightGray)
+                    Text(stringResource(com.freetime.app.R.string.chat_dismiss), color = CyberpunkTheme.LightGray)
                 }
             }
         }
@@ -355,7 +360,8 @@ fun ChatCallOverlay(
     onToggleSpeaker: () -> Unit,
     onHangup: () -> Unit,
     onAccept: () -> Unit,
-    onReject: () -> Unit
+    onReject: () -> Unit,
+    isIncomingCall: Boolean = false
 ) {
     val context = LocalContext.current
     val durationText = ChatUtils.formatCallDuration(callDuration)
@@ -395,7 +401,7 @@ fun ChatCallOverlay(
             when (callState) {
                 com.freetime.app.model.CallState.RINGING -> {
                     Text(
-                        "Incoming ${if (callState == com.freetime.app.model.CallState.RINGING) "voice" else "video"} call",
+                        stringResource(com.freetime.app.R.string.chat_incoming_call),
                         color = CyberpunkTheme.LightGray,
                         fontSize = 16.sp
                     )
@@ -407,19 +413,19 @@ fun ChatCallOverlay(
                             onClick = onReject,
                             modifier = Modifier.size(64.dp).background(Color(0xFFFF0000), CircleShape)
                         ) {
-                            Icon(Icons.Default.CallEnd, contentDescription = "Reject", tint = Color.White, modifier = Modifier.size(28.dp))
+                            Icon(Icons.Default.CallEnd, contentDescription = stringResource(com.freetime.app.R.string.chat_reject_call_cd), tint = Color.White, modifier = Modifier.size(28.dp))
                         }
                         IconButton(
                             onClick = onAccept,
                             modifier = Modifier.size(64.dp).background(Color(0xFF00AA00), CircleShape)
                         ) {
-                            Icon(Icons.Default.Call, contentDescription = "Accept", tint = Color.White, modifier = Modifier.size(28.dp))
+                            Icon(Icons.Default.Call, contentDescription = stringResource(com.freetime.app.R.string.chat_accept_call_cd), tint = Color.White, modifier = Modifier.size(28.dp))
                         }
                     }
                 }
                 com.freetime.app.model.CallState.CONNECTING -> {
                     Text(
-                        "Connecting...",
+                        if (isIncomingCall) stringResource(com.freetime.app.R.string.chat_connecting) else stringResource(com.freetime.app.R.string.chat_calling),
                         color = CyberpunkTheme.CyberCyan,
                         fontSize = 16.sp
                     )
@@ -428,7 +434,7 @@ fun ChatCallOverlay(
                         onClick = onHangup,
                         modifier = Modifier.size(64.dp).background(Color(0xFFFF0000), CircleShape)
                     ) {
-                        Icon(Icons.Default.CallEnd, contentDescription = "Cancel", tint = Color.White, modifier = Modifier.size(28.dp))
+                        Icon(Icons.Default.CallEnd, contentDescription = stringResource(com.freetime.app.R.string.chat_cancel), tint = Color.White, modifier = Modifier.size(28.dp))
                     }
                 }
                 com.freetime.app.model.CallState.ACTIVE -> {
@@ -452,7 +458,7 @@ fun ChatCallOverlay(
                         ) {
                             Icon(
                                 if (isMuted) Icons.Default.MicOff else Icons.Default.Mic,
-                                contentDescription = if (isMuted) "Unmute" else "Mute",
+                                contentDescription = if (isMuted) stringResource(com.freetime.app.R.string.chat_unmute) else stringResource(com.freetime.app.R.string.chat_mute),
                                 tint = if (isMuted) Color.White else CyberpunkTheme.CyberCyan,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -466,7 +472,7 @@ fun ChatCallOverlay(
                         ) {
                             Icon(
                                 if (isSpeakerOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
-                                contentDescription = if (isSpeakerOn) "Speaker on" else "Speaker off",
+                                contentDescription = if (isSpeakerOn) stringResource(com.freetime.app.R.string.chat_speaker_on) else stringResource(com.freetime.app.R.string.chat_speaker_off),
                                 tint = if (isSpeakerOn) Color.White else CyberpunkTheme.CyberCyan,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -475,13 +481,13 @@ fun ChatCallOverlay(
                             onClick = onHangup,
                             modifier = Modifier.size(64.dp).background(Color(0xFFFF0000), CircleShape)
                         ) {
-                            Icon(Icons.Default.CallEnd, contentDescription = "End call", tint = Color.White, modifier = Modifier.size(28.dp))
+                            Icon(Icons.Default.CallEnd, contentDescription = stringResource(com.freetime.app.R.string.chat_end_call_cd), tint = Color.White, modifier = Modifier.size(28.dp))
                         }
                     }
                 }
                 com.freetime.app.model.CallState.ENDED, com.freetime.app.model.CallState.FAILED -> {
                     Text(
-                        errorMessage ?: "Call ended",
+                        errorMessage ?: stringResource(com.freetime.app.R.string.chat_call_ended),
                         color = if (callState == com.freetime.app.model.CallState.FAILED) Color(0xFFFF6B6B) else CyberpunkTheme.LightGray,
                         fontSize = 16.sp
                     )
@@ -490,7 +496,7 @@ fun ChatCallOverlay(
                         onClick = onHangup,
                         modifier = Modifier.size(56.dp).background(Color(0xFF2A2A40), CircleShape)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = Color.White, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(com.freetime.app.R.string.chat_dismiss), tint = Color.White, modifier = Modifier.size(24.dp))
                     }
                 }
                 else -> Unit
@@ -520,7 +526,7 @@ fun ReadOnlyChatBanner() {
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                "This is a read-only announcement. You cannot reply.",
+                stringResource(com.freetime.app.R.string.chat_read_only_announcement),
                 color = Color(0xFFFFAA00).copy(alpha = 0.8f),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center
@@ -550,7 +556,7 @@ fun NotFriendsChatBanner() {
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                "You must be friends to message this user.",
+                stringResource(com.freetime.app.R.string.chat_must_be_friends),
                 color = Color(0xFFFF6B6B).copy(alpha = 0.8f),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center
@@ -576,11 +582,13 @@ fun ChatScreenHeader(
     callState: CallState? = null,
 ) {
     val context = LocalContext.current
-    val statusText = (if (isOnline) "online" else ChatUtils.formatLastSeen(lastSeen))
+    val onlineStatusText = stringResource(com.freetime.app.R.string.chat_online)
+    val offlineStatusText = stringResource(com.freetime.app.R.string.chat_offline)
+    val statusText = (if (isOnline) onlineStatusText else ChatUtils.formatLastSeen(lastSeen))
         .replace('\r', ' ')
         .replace('\n', ' ')
         .trim()
-        .ifBlank { "offline" }
+        .ifBlank { offlineStatusText }
     android.util.Log.d("CHAT_HEADER", "Rendering header - Name: '$chatName', Color: ${nameColor}, Online: $isOnline")
     Column(
         modifier = Modifier
@@ -660,7 +668,8 @@ fun ChatScreenHeader(
                             onClick = { onViewProfile(recipientId) }
                         )
                 ) {
-                    val displayNameToShow = (chatName.takeIf { it.isNotBlank() } ?: "User")
+                    val userFallbackText = stringResource(com.freetime.app.R.string.chat_user_fallback)
+                    val displayNameToShow = (chatName.takeIf { it.isNotBlank() } ?: userFallbackText)
                         .replace('\r', ' ')
                         .replace('\n', ' ')
                         .trim()
@@ -723,7 +732,7 @@ fun ChatScreenHeader(
                             containerColor = CyberpunkTheme.Black.copy(alpha = 0.5f)
                         )
                     ) {
-                        Icon(Icons.Default.Call, contentDescription = "Voice call", tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Default.Call, contentDescription = stringResource(com.freetime.app.R.string.chat_voice_call_cd), tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(22.dp))
                     }
                     
                     IconButton(
@@ -733,7 +742,7 @@ fun ChatScreenHeader(
                             containerColor = CyberpunkTheme.Black.copy(alpha = 0.5f)
                         )
                     ) {
-                        Icon(Icons.Default.Videocam, contentDescription = "Video call", tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Default.Videocam, contentDescription = stringResource(com.freetime.app.R.string.chat_video_call_cd), tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(22.dp))
                     }
                 }
                 
@@ -744,7 +753,7 @@ fun ChatScreenHeader(
                         containerColor = CyberpunkTheme.Black.copy(alpha = 0.5f)
                     )
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More options", tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(com.freetime.app.R.string.chat_more_options_cd), tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -757,8 +766,10 @@ fun ChatScreenHeader(
  */
 @Composable
 fun ReplyPreview(message: Message) {
-    val who = message.replyToUsername?.takeIf { it.isNotBlank() && it != "null" } ?: "Message"
-    val quoted = message.replyToText?.takeIf { it.isNotBlank() && it != "null" } ?: "(Message)"
+    val messageFallbackText = stringResource(com.freetime.app.R.string.chat_message_fallback)
+    val messageParenFallbackText = stringResource(com.freetime.app.R.string.chat_message_paren_fallback)
+    val who = message.replyToUsername?.takeIf { it.isNotBlank() && it != "null" } ?: messageFallbackText
+    val quoted = message.replyToText?.takeIf { it.isNotBlank() && it != "null" } ?: messageParenFallbackText
     Surface(
         color = Color.White.copy(alpha = 0.07f),
         shape = RoundedCornerShape(10.dp),
@@ -776,7 +787,7 @@ fun ReplyPreview(message: Message) {
             )
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text(
-                    text = "Replying to $who",
+                    text = stringResource(com.freetime.app.R.string.chat_replying_to, who),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = CyberpunkTheme.PrimaryPurple
@@ -878,9 +889,10 @@ fun MessageBubble(
         message.senderName.equals("User", ignoreCase = true) ||
         message.senderName.equals("Unknown", ignoreCase = true) ||
         message.senderName.equals("Friend", ignoreCase = true)
+    val unknownUserText = stringResource(com.freetime.app.R.string.chat_unknown_user)
     val peerName = recipientName
         .takeIf { it.isNotBlank() && it != recipientId && !it.equals("Unknown user", ignoreCase = true) }
-        ?: "Unknown user"
+        ?: unknownUserText
     val displayName = when {
         isAnnouncement -> com.freetime.app.api.ANNOUNCEMENT_DISPLAY_NAME
         unresolvedName && !isSender -> peerName
@@ -1211,7 +1223,7 @@ private fun openCachedMedia(context: Context, file: File, mimeType: String) {
         }
         context.startActivity(intent)
     } catch (e: Exception) {
-        Toast.makeText(context, "No app available to open this file", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_no_app_to_open_file), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -1248,7 +1260,7 @@ private fun MediaAttachment(
                 .downloadPublicMediaToCache(mediaId, fileName, authToken)
                 .onSuccess { file -> openCachedMedia(context, file, mediaMimeType(mediaKind, mediaName)) }
                 .onFailure {
-                    Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_download_failed), Toast.LENGTH_SHORT).show()
                 }
         }
     }
@@ -1306,9 +1318,10 @@ private fun AuthenticatedMediaImage(url: String, name: String?, authToken: Strin
             .crossfade(150)
             .build()
     }
+    val imageFallbackText = stringResource(com.freetime.app.R.string.chat_media_type_image)
     AsyncImage(
         model = request,
-        contentDescription = name ?: "Image",
+        contentDescription = name ?: imageFallbackText,
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 260.dp)
@@ -1392,6 +1405,7 @@ private suspend fun loadVideoThumbnail(
 private fun VideoAttachment(mediaId: String, mediaName: String?, authToken: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val videoFallbackText = stringResource(com.freetime.app.R.string.chat_media_type_video)
     val cacheKey = "$mediaId:${mediaName ?: ""}"
     var thumbnail by remember(cacheKey, authToken) { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember(cacheKey, authToken) { mutableStateOf(true) }
@@ -1423,7 +1437,7 @@ private fun VideoAttachment(mediaId: String, mediaName: String?, authToken: Stri
                     if (file != null) {
                         openCachedMedia(context, file, "video/*")
                     } else {
-                        Toast.makeText(context, "Video is not available", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_video_not_available), Toast.LENGTH_SHORT).show()
                     }
                 }
             },
@@ -1433,7 +1447,7 @@ private fun VideoAttachment(mediaId: String, mediaName: String?, authToken: Stri
         if (frame != null) {
             Image(
                 bitmap = frame.asImageBitmap(),
-                contentDescription = mediaName ?: "Video",
+                contentDescription = mediaName ?: videoFallbackText,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -1454,7 +1468,7 @@ private fun VideoAttachment(mediaId: String, mediaName: String?, authToken: Stri
             ) {
                 Icon(
                     Icons.Default.PlayArrow,
-                    contentDescription = "Play video",
+                    contentDescription = stringResource(com.freetime.app.R.string.chat_play_video_cd),
                     tint = Color.White,
                     modifier = Modifier.size(34.dp)
                 )
@@ -1478,11 +1492,15 @@ private fun CompactMediaCard(
         "image" -> Icons.Default.Image
         else -> Icons.Default.InsertDriveFile
     }
+    val videoTypeText = stringResource(com.freetime.app.R.string.chat_media_type_video)
+    val audioTypeText = stringResource(com.freetime.app.R.string.chat_media_type_audio)
+    val imageTypeText = stringResource(com.freetime.app.R.string.chat_media_type_image)
+    val fileTypeText = stringResource(com.freetime.app.R.string.chat_media_type_file)
     val typeLabel = when (mediaKind) {
-        "video" -> "Video"
-        "audio" -> "Audio"
-        "image" -> "Image"
-        else -> "File"
+        "video" -> videoTypeText
+        "audio" -> audioTypeText
+        "image" -> imageTypeText
+        else -> fileTypeText
     }
     Row(
         modifier = Modifier
@@ -1518,18 +1536,18 @@ private fun CompactMediaCard(
             )
             when {
                 isViewOnce -> Text(
-                    "View Once",
+                    stringResource(com.freetime.app.R.string.chat_view_once),
                     color = Color(0xFFFF6B6B),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
                 !isPublicShare -> Text(
-                    "Tap to request download",
+                    stringResource(com.freetime.app.R.string.chat_tap_to_request_download),
                     color = CyberpunkTheme.CyberCyan.copy(alpha = 0.8f),
                     fontSize = 10.sp
                 )
                 else -> Text(
-                    "Tap to open",
+                    stringResource(com.freetime.app.R.string.chat_tap_to_open),
                     color = CyberpunkTheme.CyberCyan.copy(alpha = 0.8f),
                     fontSize = 10.sp
                 )
@@ -1594,7 +1612,7 @@ fun MascotChatTip(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.half_hello),
-                contentDescription = "Cody Tip",
+                contentDescription = stringResource(com.freetime.app.R.string.chat_cody_tip_cd),
                 modifier = Modifier
                     .size(48.dp),
                 contentScale = ContentScale.Fit
@@ -1607,14 +1625,14 @@ fun MascotChatTip(
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
                 Text(
-                    "Tip: Use reactions! ",
+                    stringResource(com.freetime.app.R.string.chat_tip_use_reactions),
                     color = CyberpunkTheme.CyberCyan,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
 
                 Text(
-                    "Long-press messages to react",
+                    stringResource(com.freetime.app.R.string.chat_tip_long_press_react),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 11.sp
                 )
@@ -1686,7 +1704,7 @@ fun ChatInputArea(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Replying to ", color = CyberpunkTheme.LightGray, fontSize = 11.sp)
+                    Text(stringResource(com.freetime.app.R.string.chat_replying_to_prefix), color = CyberpunkTheme.LightGray, fontSize = 11.sp)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1755,7 +1773,7 @@ fun ChatInputArea(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Text(
-                        "GIF",
+                        stringResource(com.freetime.app.R.string.chat_gif_label),
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
                         color = if (offlineMode) Color.Gray.copy(alpha = 0.4f) else Color.Gray
@@ -1779,7 +1797,7 @@ fun ChatInputArea(
                 modifier = Modifier
                     .weight(1f)
                     .onFocusChanged { focusState -> onFocusChange(focusState.isFocused) },
-                placeholder = { Text("Message", color = Color.Gray, fontSize = 13.sp) },
+                placeholder = { Text(stringResource(com.freetime.app.R.string.chat_message_placeholder), color = Color.Gray, fontSize = 13.sp) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color(0xFF1A1A2E),
                     unfocusedContainerColor = Color(0xFF1A1A2E),

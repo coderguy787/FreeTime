@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,12 +79,12 @@ fun ContactsScreenEnhanced(
                         username = user.username,
                         status = contactStatus,
                         avatar = user.avatar,
-                        lastSeen = if (user.isOnline) "Online now" else (user.lastSeen ?: "Offline")
+                        lastSeen = if (user.isOnline) context.getString(com.freetime.app.R.string.home_online_now) else (user.lastSeen ?: context.getString(com.freetime.app.R.string.home_offline_word))
                     )
                 }
                 isLoading = false
             }.onFailure { error ->
-                errorMessage = "Failed to load contacts: ${error.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.home_failed_to_load_contacts_format, error.message)
                 isLoading = false
             }
         }
@@ -98,7 +99,7 @@ fun ContactsScreenEnhanced(
                         !contacts.any { it.username == user.username }
                     }
                 }.onFailure { error ->
-                    errorMessage = "Search failed: ${error.message}"
+                    errorMessage = context.getString(com.freetime.app.R.string.home_search_failed_format, error.message)
                     searchResults = emptyList()
                 }
             }
@@ -143,14 +144,14 @@ fun ContactsScreenEnhanced(
                     ) {
                         Icon(
                             Icons.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(com.freetime.app.R.string.home_back),
                             tint = CyberpunkTheme.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
 
                     Text(
-                        "Contacts",
+                        stringResource(com.freetime.app.R.string.home_contacts),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
@@ -216,12 +217,12 @@ fun ContactsScreenEnhanced(
                             ) {
                                 Icon(
                                     icon,
-                                    contentDescription = tab,
+                                    contentDescription = when (tab) { "CONTACTS" -> stringResource(com.freetime.app.R.string.home_contacts_upper); "ADD_FRIENDS" -> stringResource(com.freetime.app.R.string.home_add_friends_upper); else -> tab },
                                     tint = if (selectedTab == tab) CyberpunkTheme.PrimaryMagenta else CyberpunkTheme.GhostGray,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    tab,
+                                    when (tab) { "CONTACTS" -> stringResource(com.freetime.app.R.string.home_contacts_upper); "ADD_FRIENDS" -> stringResource(com.freetime.app.R.string.home_add_friends_upper); else -> tab },
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
@@ -255,7 +256,7 @@ fun ContactsScreenEnhanced(
                 ) {
                     Icon(
                         Icons.Filled.Search,
-                        contentDescription = "Search",
+                        contentDescription = stringResource(com.freetime.app.R.string.home_search),
                         tint = CyberpunkTheme.PrimaryMagenta,
                         modifier = Modifier.size(18.dp)
                     )
@@ -265,7 +266,7 @@ fun ContactsScreenEnhanced(
                         onValueChange = { searchQuery = it },
                         placeholder = {
                             Text(
-                                if (selectedTab == "CONTACTS") "Search contacts..." else "Search by username...",
+                                if (selectedTab == "CONTACTS") stringResource(com.freetime.app.R.string.home_search_contacts) else stringResource(com.freetime.app.R.string.home_search_by_username),
                                 color = CyberpunkTheme.GhostGray,
                                 fontSize = 12.sp
                             )
@@ -292,7 +293,7 @@ fun ContactsScreenEnhanced(
                         ) {
                             Icon(
                                 Icons.Filled.Close,
-                                contentDescription = "Clear",
+                                contentDescription = stringResource(com.freetime.app.R.string.home_clear),
                                 tint = CyberpunkTheme.PrimaryMagenta,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -324,7 +325,7 @@ fun ContactsScreenEnhanced(
                             color = if (selectedCategory == category) CyberpunkTheme.PrimaryMagenta.copy(alpha = 0.3f) else Color.Transparent
                         ) {
                             Text(
-                                category,
+                                when (category) { "ALL" -> stringResource(com.freetime.app.R.string.home_all_upper); "ONLINE" -> stringResource(com.freetime.app.R.string.home_online_upper); "OFFLINE" -> stringResource(com.freetime.app.R.string.home_offline_upper); else -> category },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     letterSpacing = 0.6.sp,
                                     fontWeight = FontWeight.Bold
@@ -350,7 +351,7 @@ fun ContactsScreenEnhanced(
                                 friendRequestSent = true
                             }
                             .onFailure { error ->
-                                errorMessage = error.message ?: "Failed to send friend request"
+                                errorMessage = error.message ?: context.getString(com.freetime.app.R.string.home_failed_to_send_request)
                             }
                     }
                 }
@@ -377,12 +378,12 @@ fun ContactsScreenEnhanced(
                     ) {
                         Icon(
                             Icons.Filled.Check,
-                            contentDescription = "Success",
+                            contentDescription = stringResource(com.freetime.app.R.string.home_success),
                             tint = CyberpunkTheme.PrimaryPurple,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            "Friend request sent to $friendRequestUsername",
+                            stringResource(com.freetime.app.R.string.home_friend_request_sent_to_format, friendRequestUsername),
                             color = CyberpunkTheme.PrimaryPurple,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -409,13 +410,13 @@ fun ContactsContent(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     Icons.Filled.People,
-                    contentDescription = "No contacts",
+                    contentDescription = stringResource(com.freetime.app.R.string.home_no_contacts_desc),
                     tint = CyberpunkTheme.GhostGray,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "No contacts found",
+                    stringResource(com.freetime.app.R.string.home_no_contacts_found),
                     color = CyberpunkTheme.GhostGray
                 )
             }
@@ -465,19 +466,19 @@ fun AddFriendsContent(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         Icons.Filled.PersonAdd,
-                        contentDescription = "Search users",
+                        contentDescription = stringResource(com.freetime.app.R.string.home_search_users_desc),
                         tint = CyberpunkTheme.GhostGray,
                         modifier = Modifier.size(48.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        "Search for users by username",
+                        stringResource(com.freetime.app.R.string.home_search_for_users_by_username),
                         color = CyberpunkTheme.GhostGray,
                         fontSize = 14.sp
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Enter a username above to find and add friends",
+                        stringResource(com.freetime.app.R.string.home_enter_username_above),
                         color = CyberpunkTheme.GhostGray,
                         fontSize = 12.sp
                     )
@@ -494,19 +495,19 @@ fun AddFriendsContent(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         Icons.Filled.PersonOff,
-                        contentDescription = "No results",
+                        contentDescription = stringResource(com.freetime.app.R.string.home_no_results_desc),
                         tint = CyberpunkTheme.PrimaryPurple,
                         modifier = Modifier.size(48.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        "No users found",
+                        stringResource(com.freetime.app.R.string.home_no_users_found),
                         color = CyberpunkTheme.GhostGray,
                         fontSize = 14.sp
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Try searching with a different username",
+                        stringResource(com.freetime.app.R.string.home_try_different_username),
                         color = CyberpunkTheme.GhostGray,
                         fontSize = 12.sp
                     )
@@ -600,11 +601,11 @@ fun AddFriendCard(
                 ) {
                     Icon(
                         Icons.Filled.PersonAdd,
-                        contentDescription = "Add friend",
+                        contentDescription = stringResource(com.freetime.app.R.string.home_add_friend_desc),
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        "Add",
+                        stringResource(com.freetime.app.R.string.home_add),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -664,10 +665,10 @@ fun ContactItemCard(
                 )
                 Text(
                     when (contact.status) {
-                        ContactStatus.Online -> "● Online"
-                        ContactStatus.Away -> "● Away"
-                        ContactStatus.DND -> "● Do Not Disturb"
-                        ContactStatus.Offline -> "Last seen ${contact.lastSeen}"
+                        ContactStatus.Online -> stringResource(com.freetime.app.R.string.home_status_online_dot)
+                        ContactStatus.Away -> stringResource(com.freetime.app.R.string.home_status_away_dot)
+                        ContactStatus.DND -> stringResource(com.freetime.app.R.string.home_status_dnd_dot)
+                        ContactStatus.Offline -> stringResource(com.freetime.app.R.string.home_last_seen_format, contact.lastSeen)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = when (contact.status) {
@@ -697,7 +698,7 @@ fun ContactItemCard(
             ) {
                 Icon(
                     Icons.Filled.Message,
-                    contentDescription = "Message",
+                    contentDescription = stringResource(com.freetime.app.R.string.home_message_desc),
                     tint = CyberpunkTheme.PrimaryMagenta,
                     modifier = Modifier.size(16.dp)
                 )

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.data.repository.CallRepository
 import com.freetime.app.ui.composables.CallControlButton
 import com.freetime.app.ui.theme.DarkBlack
@@ -66,6 +67,7 @@ fun CallScreen(
     onNavigateBack: () -> Unit
 ) {
     val callHistory by callRepository.getCallHistoryFlow().collectAsState(initial = emptyList())
+    val callFallbackName = stringResource(com.freetime.app.R.string.prof_call)
     var isLoading by remember { mutableStateOf(false) }
     var selectedRecipientId by remember { mutableStateOf<String?>(null) }
     var selectedRecipientName by remember { mutableStateOf<String?>(null) }
@@ -91,12 +93,12 @@ fun CallScreen(
             IconButton(onClick = onNavigateBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(com.freetime.app.R.string.prof_back),
                     tint = White
                 )
             }
             Text(
-                text = "Call History",
+                text = stringResource(com.freetime.app.R.string.prof_call_history),
                 color = White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -106,7 +108,7 @@ fun CallScreen(
 
         if (isCallActive && !selectedRecipientId.isNullOrEmpty()) {
             CallActiveView(
-                recipientName = selectedRecipientName ?: "Call",
+                recipientName = selectedRecipientName ?: callFallbackName,
                 recipientId = selectedRecipientId.orEmpty(),
                 callType = currentCallType,
                 callDuration = if (callStartTime > 0) ((System.currentTimeMillis() - callStartTime) / 1000).toInt() else 0,
@@ -142,7 +144,7 @@ fun CallScreen(
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "No call history yet",
+                    text = stringResource(com.freetime.app.R.string.prof_no_call_history),
                     color = White.copy(alpha = 0.6f),
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center
@@ -160,7 +162,7 @@ fun CallScreen(
                         onCallClick = { clicked ->
                             val parsed = parseCallRecord(record)
                             selectedRecipientId = parsed.callId.ifEmpty { clicked }
-                            selectedRecipientName = parsed.recipientName.ifEmpty { "Call" }
+                            selectedRecipientName = parsed.recipientName.ifEmpty { callFallbackName }
                             isCallActive = true
                             callStartTime = System.currentTimeMillis()
                         }
@@ -227,7 +229,7 @@ fun CallActiveView(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "${formatDuration(callDuration)} \u2022 ${if (isVideoEnabled) "video" else "voice"}",
+            text = "${formatDuration(callDuration)} \u2022 ${if (isVideoEnabled) stringResource(com.freetime.app.R.string.prof_call_video_lower) else stringResource(com.freetime.app.R.string.prof_call_voice_lower)}",
             color = White.copy(alpha = 0.7f),
             fontSize = 14.sp
         )
@@ -239,19 +241,19 @@ fun CallActiveView(
         ) {
             CallControlButton(
                 icon = Icons.Filled.Mic,
-                label = "Mute",
+                label = stringResource(com.freetime.app.R.string.prof_mute),
                 isActive = isMuted,
                 onClick = onMuteToggle
             )
             CallControlButton(
                 icon = Icons.Filled.VolumeUp,
-                label = "Speaker",
+                label = stringResource(com.freetime.app.R.string.prof_speaker),
                 isActive = isSpeakerOn,
                 onClick = onSpeakerToggle
             )
             CallControlButton(
                 icon = Icons.Filled.CallEnd,
-                label = "End",
+                label = stringResource(com.freetime.app.R.string.prof_end),
                 isActive = false,
                 onClick = onEndCall,
                 tint = ErrorRed
@@ -296,13 +298,13 @@ fun CallHistoryItem(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "${item.direction} \u2022 ${formatDuration(item.durationSeconds)} \u2022 ${item.status}",
+                    text = stringResource(com.freetime.app.R.string.prof_call_history_summary, when (item.direction) { "incoming" -> stringResource(com.freetime.app.R.string.prof_direction_incoming); "outgoing" -> stringResource(com.freetime.app.R.string.prof_direction_outgoing); else -> item.direction }, formatDuration(item.durationSeconds), when (item.status) { "missed" -> stringResource(com.freetime.app.R.string.prof_status_missed_lower); else -> item.status }),
                     color = White.copy(alpha = 0.55f),
                     fontSize = 12.sp
                 )
             }
             Text(
-                text = item.status.uppercase(),
+                text = when (item.status.lowercase()) { "missed" -> stringResource(com.freetime.app.R.string.prof_status_missed_upper); else -> item.status.uppercase() },
                 color = if (item.status == "missed") ErrorRed else White.copy(alpha = 0.5f),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -351,7 +353,7 @@ fun CallHistoryItemCard(
                     colors = ButtonDefaults.buttonColors(containerColor = ErrorRed),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Report missed call", color = White, fontSize = 13.sp)
+                    Text(stringResource(com.freetime.app.R.string.prof_report_missed_call), color = White, fontSize = 13.sp)
                 }
             }
         }

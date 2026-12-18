@@ -262,17 +262,17 @@ fun ModernHomeScreen(
     if (showApiResponseDialog) {
         AlertDialog(
             onDismissRequest = { showApiResponseDialog = false },
-            title = { Text("Raw Friends API Response") },
+            title = { Text(stringResource(R.string.home_raw_friends_api_response)) },
             text = {
-                val body = prefs.getString("last_api_friends_response", "(no saved response)") ?: "(no saved response)"
+                val body = prefs.getString("last_api_friends_response", stringResource(R.string.home_no_saved_response)) ?: stringResource(R.string.home_no_saved_response)
                 Column {
                     Text(body, color = CyberpunkTheme.LightGray, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Saved: ${prefs.getLong("last_api_friends_response_ts", 0)}", color = CyberpunkTheme.GhostGray, fontSize = 10.sp)
+                    Text(stringResource(R.string.home_saved_format, prefs.getLong("last_api_friends_response_ts", 0)), color = CyberpunkTheme.GhostGray, fontSize = 10.sp)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showApiResponseDialog = false }) { Text("Close") }
+                TextButton(onClick = { showApiResponseDialog = false }) { Text(stringResource(R.string.home_close)) }
             },
             containerColor = Color(0xFF0D0D1A)
         )
@@ -385,7 +385,7 @@ fun ModernHomeScreen(
                         id = message.senderId,
                         name = displayName,
                         lastMessage = message.content,
-                        timestamp = "Now",
+                        timestamp = context.getString(R.string.home_now),
                         isUnread = true,
                         unreadCount = 1,
                         isOnline = message.senderId == com.freetime.app.api.ANNOUNCEMENT_USER_ID,
@@ -410,7 +410,7 @@ fun ModernHomeScreen(
                                 isUnread = true,
                                 unreadCount = chat.unreadCount + 1,
                                 lastMessage = message.content,
-                                timestamp = "Now",
+                                timestamp = context.getString(R.string.home_now),
                                 lastMessageTimestamp = message.createdAt
                             )
                         } else chat
@@ -440,7 +440,7 @@ fun ModernHomeScreen(
                 }
 
                 val groupChat = chats.find { it.id == message.groupId }
-                val groupName = groupChat?.name ?: "Group"
+                val groupName = groupChat?.name ?: context.getString(R.string.home_group)
 
                 com.freetime.app.notifications.NotificationHelper.showGroupMessageNotification(
                     context, groupName, message.senderUsername, message.content, message.groupId, message.senderId
@@ -449,7 +449,7 @@ fun ModernHomeScreen(
                 com.freetime.app.notifications.InAppNotificationStore.addNotification(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupMessage",
-                        title = "${message.senderUsername} in $groupName",
+                        title = context.getString(R.string.home_user_in_group_format, message.senderUsername, groupName),
                         description = message.content,
                         senderId = message.senderId,
                         chatId = message.groupId
@@ -461,12 +461,11 @@ fun ModernHomeScreen(
                         chat.copy(
                             isUnread = true,
                             unreadCount = chat.unreadCount + 1,
-                            lastMessage = "${message.senderUsername}: ${message.content}",
-                            timestamp = "Now"
+                            lastMessage = context.getString(R.string.home_user_message_format, message.senderUsername, message.content),
+                            timestamp = context.getString(R.string.home_now)
                         )
                     } else chat
                 }
-                groupUnreadCounts = groupUnreadCounts + (message.groupId to ((groupUnreadCounts[message.groupId] ?: 0) + 1))
                 groupUnreadCounts = groupUnreadCounts + (message.groupId to ((groupUnreadCounts[message.groupId] ?: 0) + 1))
             }
 
@@ -479,17 +478,17 @@ fun ModernHomeScreen(
                 }
 
                 val groupChat = chats.find { it.id == data.groupId }
-                val groupName = groupChat?.name ?: "Group"
+                val groupName = groupChat?.name ?: context.getString(R.string.home_group)
 
                 com.freetime.app.notifications.NotificationHelper.showGroupMemberActionNotification(
-                    context, groupName, data.username, "joined", data.groupId
+                    context, groupName, data.username, context.getString(R.string.home_action_joined), data.groupId
                 )
 
                 com.freetime.app.notifications.InAppNotificationStore.addNotification(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupMemberJoined",
                         title = groupName,
-                        description = "${data.username} joined",
+                        description = context.getString(R.string.home_user_joined_format, data.username),
                         senderId = data.userId
                     )
                 )
@@ -504,17 +503,17 @@ fun ModernHomeScreen(
                 }
 
                 val groupChat = chats.find { it.id == data.groupId }
-                val groupName = groupChat?.name ?: "Group"
+                val groupName = groupChat?.name ?: context.getString(R.string.home_group)
 
                 com.freetime.app.notifications.NotificationHelper.showGroupMemberActionNotification(
-                    context, groupName, data.username, "left", data.groupId
+                    context, groupName, data.username, context.getString(R.string.home_action_left), data.groupId
                 )
 
                 com.freetime.app.notifications.InAppNotificationStore.addNotification(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupMemberLeft",
                         title = groupName,
-                        description = "${data.username} left",
+                        description = context.getString(R.string.home_user_left_format, data.username),
                         senderId = data.userId
                     )
                 )
@@ -536,7 +535,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupInvite",
                         title = data.groupName,
-                        description = "${data.inviterName} invited you to join",
+                        description = context.getString(R.string.home_inviter_invited_you_format, data.inviterName),
                         senderId = data.groupId,
                         inviteId = data.inviteId
                     )
@@ -552,17 +551,17 @@ fun ModernHomeScreen(
                 }
 
                 val groupChat = chats.find { it.id == data.groupId }
-                val groupName = groupChat?.name ?: "Group"
+                val groupName = groupChat?.name ?: context.getString(R.string.home_group)
 
                 com.freetime.app.notifications.NotificationHelper.showGroupMemberActionNotification(
-                    context, groupName, data.username, "promoted", data.groupId
+                    context, groupName, data.username, context.getString(R.string.home_action_promoted), data.groupId
                 )
 
                 com.freetime.app.notifications.InAppNotificationStore.addNotification(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupMemberPromoted",
                         title = groupName,
-                        description = "${data.username} is now an admin",
+                        description = context.getString(R.string.home_user_now_admin_format, data.username),
                         senderId = data.userId
                     )
                 )
@@ -577,17 +576,17 @@ fun ModernHomeScreen(
                 }
 
                 val groupChat = chats.find { it.id == data.groupId }
-                val groupName = groupChat?.name ?: "Group"
+                val groupName = groupChat?.name ?: context.getString(R.string.home_group)
 
                 com.freetime.app.notifications.NotificationHelper.showGroupMemberActionNotification(
-                    context, groupName, data.username, "removed", data.groupId
+                    context, groupName, data.username, context.getString(R.string.home_action_removed), data.groupId
                 )
 
                 com.freetime.app.notifications.InAppNotificationStore.addNotification(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupMemberRemoved",
                         title = groupName,
-                        description = "${data.username} was removed",
+                        description = context.getString(R.string.home_user_was_removed_format, data.username),
                         senderId = data.userId
                     )
                 )
@@ -597,15 +596,15 @@ fun ModernHomeScreen(
                 android.util.Log.d("FREETIME_HOME", " ${data.username} demoted in group ${data.groupId}")
                 if (!prefs.isNotifyGroupUpdatesEnabled()) return
                 val groupChat = chats.find { it.id == data.groupId }
-                val groupName = groupChat?.name ?: "Group"
+                val groupName = groupChat?.name ?: context.getString(R.string.home_group)
                 com.freetime.app.notifications.NotificationHelper.showGroupMemberActionNotification(
-                    context, groupName, data.username, "demoted", data.groupId
+                    context, groupName, data.username, context.getString(R.string.home_action_demoted), data.groupId
                 )
                 com.freetime.app.notifications.InAppNotificationStore.addNotification(
                     com.freetime.app.notifications.InAppNotification(
                         type = "groupMemberDemoted",
                         title = groupName,
-                        description = "${data.username} is no longer an admin",
+                        description = context.getString(R.string.home_user_no_longer_admin_format, data.username),
                         senderId = data.userId
                     )
                 )
@@ -647,7 +646,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "call",
                         title = callData.callerUsername,
-                        description = "Incoming ${callData.callType} call",
+                        description = context.getString(R.string.home_incoming_call_format, callData.callType),
                         senderId = callData.callerId
                     )
                 )
@@ -680,7 +679,7 @@ fun ModernHomeScreen(
                     if (chat.id == statusData.userId) {
                         chat.copy(
                             isOnline = statusData.isOnline,
-                            timestamp = if (statusData.isOnline) "online"
+                            timestamp = if (statusData.isOnline) context.getString(R.string.home_online_lower)
                                 else formatLastSeen(statusData.lastSeen.ifEmpty { null })
                         )
                     } else chat
@@ -694,7 +693,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "friendAccepted",
                         title = data.username,
-                        description = "${data.username} accepted your request!",
+                        description = context.getString(R.string.home_user_accepted_request_format, data.username),
                         senderId = data.userId
                     )
                 )
@@ -737,7 +736,7 @@ fun ModernHomeScreen(
                             avatarUrl = updatedAvatar?.let { apiService.resolveAvatarUrl(it) }
                                 ?: identity.avatar?.let { apiService.resolveAvatarUrl(it) }
                                 ?: chat.avatarUrl,
-                            timestamp = if (chat.isOnline) "online" else chat.timestamp
+                            timestamp = if (chat.isOnline) context.getString(R.string.home_online_lower) else chat.timestamp
                         )
                     } else chat
                 }
@@ -775,7 +774,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "friendRequest",
                         title = data.senderName,
-                        description = "wants to be your friend",
+                        description = context.getString(R.string.home_wants_to_be_your_friend),
                         senderId = data.senderId
                     )
                 )
@@ -806,7 +805,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "friendAccepted",
                         title = data.senderName,
-                        description = "accepted your friend request!",
+                        description = context.getString(R.string.home_accepted_your_friend_request),
                         senderId = data.senderId
                     )
                 )
@@ -819,7 +818,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "friendRejected",
                         title = data.senderName,
-                        description = "declined your friend request",
+                        description = context.getString(R.string.home_declined_your_friend_request),
                         senderId = data.senderId
                     )
                 )
@@ -832,7 +831,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "friendCanceled",
                         title = data.senderName,
-                        description = "canceled their friend request",
+                        description = context.getString(R.string.home_canceled_their_friend_request),
                         senderId = data.senderId
                     )
                 )
@@ -856,7 +855,7 @@ fun ModernHomeScreen(
                     com.freetime.app.notifications.InAppNotification(
                         type = "downloadRequest",
                         title = data.requesterName,
-                        description = "requested to download your media",
+                        description = context.getString(R.string.home_requested_to_download_your_media),
                         senderId = data.requesterId
                     )
                 )
@@ -1019,7 +1018,7 @@ fun ModernHomeScreen(
                         ChatItem(
                             id = friend.userId,
                             name = identity.displayName,
-                            lastMessage = "Tap to start chatting...",
+                            lastMessage = context.getString(R.string.home_tap_to_start_chatting),
                             timestamp = formatLastSeen(friend.lastSeen),
                             isUnread = false,
                             unreadCount = 0,
@@ -1077,8 +1076,8 @@ fun ModernHomeScreen(
                     ChatItem(
                         id = friend.userId,
                         name = identity.displayName,
-                        lastMessage = "Tap to start chatting...",
-                        timestamp = if (friend.isOnline) "online" else formatLastSeen(friend.lastSeen),
+                        lastMessage = context.getString(R.string.home_tap_to_start_chatting),
+                        timestamp = if (friend.isOnline) context.getString(R.string.home_online_lower) else formatLastSeen(friend.lastSeen),
                         isUnread = false,
                         unreadCount = 0,
                         isTyping = false,
@@ -1109,10 +1108,10 @@ fun ModernHomeScreen(
 
                 val devSaveEnabled = prefs.getBoolean("dev_save_api_responses", false)
                 if (chats.isEmpty()) {
-                    loadingError = "Failed to load friends (${error.message ?: "unknown"})"
-                    if (devSaveEnabled) loadingError += ". Tap 'Details' to view raw response."
+                    loadingError = context.getString(R.string.home_failed_to_load_friends_format, error.message ?: context.getString(R.string.home_unknown_lower))
+                    if (devSaveEnabled) loadingError += context.getString(R.string.home_tap_details_to_view_raw)
                 } else {
-                    loadingError = "Using cached friends (reconnecting...)"
+                    loadingError = context.getString(R.string.home_using_cached_friends)
                 }
                 savedFriendsApiResponse.value = prefs.getString("last_api_friends_response", "")
             }
@@ -1121,7 +1120,7 @@ fun ModernHomeScreen(
             throw e
         } catch (e: Exception) {
             android.util.Log.e("FREETIME_HOME", "ModernHomeScreen: Exception: ${e.message}", e)
-            loadingError = "Error: ${e.message ?: "Unknown error"}"
+            loadingError = context.getString(R.string.home_error_format, e.message ?: context.getString(R.string.home_unknown_error))
             if (chats.isEmpty()) {
                 chats = emptyList()
             }
@@ -1144,7 +1143,7 @@ fun ModernHomeScreen(
                             val effectiveOnline = updatedFriend.isOnline && !isWsOfflineRecent
                             chat.copy(
                                 isOnline = effectiveOnline,
-                                timestamp = if (effectiveOnline) "online" else formatLastSeen(updatedFriend.lastSeen)
+                                timestamp = if (effectiveOnline) context.getString(R.string.home_online_lower) else formatLastSeen(updatedFriend.lastSeen)
                             )
                         } else {
                             chat
@@ -1167,7 +1166,7 @@ fun ModernHomeScreen(
                         pendingRequests.forEach { request ->
                             if (request.requestId.isNotEmpty() && notifiedRequestIds.contains(request.requestId)) return@forEach
                             if (request.requestId.isNotEmpty()) notifiedRequestIds.add(request.requestId)
-                            val userName = request.senderUsername.ifEmpty { "Someone" }
+                            val userName = request.senderUsername.ifEmpty { context.getString(R.string.home_someone) }
                             android.util.Log.d("FREETIME_HOME", "REST Fallback: New friend request from $userName")
                             com.freetime.app.notifications.NotificationHelper.showFriendRequestNotification(
                                 context = context,
@@ -1179,7 +1178,7 @@ fun ModernHomeScreen(
                                 com.freetime.app.notifications.InAppNotification(
                                     type = "friendRequest",
                                     title = userName,
-                                    description = "Sent you a friend request",
+                                    description = context.getString(R.string.home_sent_you_a_friend_request),
                                     senderId = request.senderId
                                 )
                             )
@@ -1266,7 +1265,7 @@ fun ModernHomeScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "Messages",
+                                    stringResource(R.string.home_messages),
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = CyberpunkTheme.White,
                                     fontWeight = FontWeight.ExtraBold,
@@ -1276,14 +1275,14 @@ fun ModernHomeScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Icon(
                                         Icons.Default.CloudOff,
-                                        contentDescription = "Server offline",
+                                        contentDescription = stringResource(R.string.home_server_offline_desc),
                                         tint = Color(0xFFFF4444),
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
                             Text(
-                                "${filteredChats.size} conversations",
+                                stringResource(R.string.home_conversations_format, filteredChats.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = CyberpunkTheme.LightGray,
                                 fontSize = 12.sp
@@ -1300,11 +1299,12 @@ fun ModernHomeScreen(
                                 ),
                                 label = "githubUpdatePulseScale"
                             )
+                            val updateAvailableDesc = stringResource(R.string.home_update_available)
                             IconButton(
                                 onClick = { showGithubUpdateDialog = true },
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .semantics { contentDescription = "Update available" }
+                                    .semantics { contentDescription = updateAvailableDesc }
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -1363,7 +1363,7 @@ fun ModernHomeScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Icon(Icons.Default.Notifications, null, tint = Color(0xFF00FFFF), modifier = Modifier.size(20.dp))
-                                                Text("Notifications", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                                Text(stringResource(R.string.home_notifications), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                                 if (unreadNotifCount > 0) {
                                                     Surface(shape = CircleShape, color = Color(0xFFFF00FF)) {
                                                         Text(if (unreadNotifCount > 9) "9+" else unreadNotifCount.toString(), modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
@@ -1381,7 +1381,7 @@ fun ModernHomeScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Icon(Icons.Default.PersonAdd, null, tint = friendIconTint, modifier = Modifier.size(20.dp))
-                                                Text("Find Friends", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                                Text(stringResource(R.string.home_find_friends), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                                 if (pendingFriendRequestCount > 0) {
                                                     Surface(shape = CircleShape, color = Color(0xFFFF00FF)) {
                                                         Text(pendingFriendRequestCount.toString(), modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
@@ -1398,7 +1398,7 @@ fun ModernHomeScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Icon(Icons.Default.Refresh, null, tint = if (isLoadingGroups) Color(0xFF00FFFF) else CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(20.dp))
-                                                Text("Refresh Groups", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                                Text(stringResource(R.string.home_refresh_groups), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                             }
                                             HorizontalDivider(color = CyberpunkTheme.CyberCyan.copy(alpha = 0.2f), thickness = 0.5.dp)
                                             Row(
@@ -1410,7 +1410,7 @@ fun ModernHomeScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Icon(Icons.Default.GroupAdd, null, tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(20.dp))
-                                                Text("Join Group", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                                Text(stringResource(R.string.home_join_group), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                             }
                                             HorizontalDivider(color = CyberpunkTheme.CyberCyan.copy(alpha = 0.2f), thickness = 0.5.dp)
                                             Row(
@@ -1422,7 +1422,7 @@ fun ModernHomeScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Icon(Icons.Default.Settings, null, tint = CyberpunkTheme.PrimaryPurple, modifier = Modifier.size(20.dp))
-                                                Text("Settings", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                                Text(stringResource(R.string.home_settings), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                             }
                                         }
                                     }
@@ -1601,7 +1601,7 @@ fun ModernHomeScreen(
                 if (isServerDown) {
                     android.widget.Toast.makeText(
                         context,
-                        "Groups are unavailable while servers are offline",
+                        context.getString(R.string.home_groups_unavailable_offline),
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -1613,16 +1613,16 @@ fun ModernHomeScreen(
                 .padding(24.dp),
             containerColor = CyberpunkTheme.PrimaryPurple
         ) {
-            Icon(Icons.Default.Add, contentDescription = "New Group/Room", tint = Color.White)
+            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_new_group_room), tint = Color.White)
         }
 
         if (showCreateDialog) {
             AlertDialog(
                 onDismissRequest = { showCreateDialog = false },
-                title = { Text("Create New", color = CyberpunkTheme.White, fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.home_create_new), color = CyberpunkTheme.White, fontWeight = FontWeight.Bold) },
                 text = {
                     Column {
-                        Text("What would you like to create?", color = CyberpunkTheme.LightGray)
+                        Text(stringResource(R.string.home_what_would_you_like_to_create), color = CyberpunkTheme.LightGray)
                         Spacer(Modifier.height(16.dp))
                         Button(
                             onClick = {
@@ -1637,7 +1637,7 @@ fun ModernHomeScreen(
                         ) {
                             Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("New Group", color = Color.White)
+                            Text(stringResource(R.string.home_new_group), color = Color.White)
                         }
                         Spacer(Modifier.height(8.dp))
                         Button(
@@ -1651,14 +1651,14 @@ fun ModernHomeScreen(
                         ) {
                             Icon(Icons.Default.Campaign, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("New Room — Coming Soon")
+                            Text(stringResource(R.string.home_new_room_coming_soon))
                         }
                     }
                 },
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showCreateDialog = false }) {
-                        Text("Cancel", color = CyberpunkTheme.PrimaryPurple)
+                        Text(stringResource(R.string.home_cancel), color = CyberpunkTheme.PrimaryPurple)
                     }
                 },
                 containerColor = Color(0xFF1A1A2E)
@@ -1670,17 +1670,17 @@ fun ModernHomeScreen(
             AlertDialog(
                 onDismissRequest = { showGithubUpdateDialog = false },
                 title = {
-                    Text("Update available", color = CyberpunkTheme.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.home_update_available), color = CyberpunkTheme.White, fontWeight = FontWeight.Bold)
                 },
                 text = {
                     Column {
                         Text(
-                            "You are using FreeTime ${com.freetime.app.utils.VersionCheckUtil.getDisplayVersion()}, which is outdated.",
+                            stringResource(R.string.home_using_outdated_format, com.freetime.app.utils.VersionCheckUtil.getDisplayVersion()),
                             color = CyberpunkTheme.LightGray
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "The latest version is v${release.version}.",
+                            stringResource(R.string.home_latest_version_format, release.version),
                             color = CyberpunkTheme.LightGray
                         )
                         val notes = release.releaseNotes.trim()
@@ -1729,7 +1729,7 @@ fun ModernHomeScreen(
                         }
                     }) {
                         Text(
-                            if (githubDownloading) "Downloading..." else "Install now!",
+                            if (githubDownloading) stringResource(R.string.home_downloading) else stringResource(R.string.home_install_now),
                             color = Color(0xFF00FFFF),
                             fontWeight = FontWeight.Bold
                         )
@@ -1737,7 +1737,7 @@ fun ModernHomeScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { showGithubUpdateDialog = false }) {
-                        Text("Later", color = CyberpunkTheme.GhostGray)
+                        Text(stringResource(R.string.home_later), color = CyberpunkTheme.GhostGray)
                     }
                 },
                 containerColor = Color(0xFF1A1A2E)
@@ -1768,7 +1768,7 @@ fun SearchBar(
             ),
         placeholder = {
             Text(
-                "Search conversations...",
+                stringResource(R.string.home_search_conversations),
                 color = CyberpunkTheme.GhostGray,
                 fontSize = 13.sp,
                 maxLines = 1
@@ -1826,6 +1826,7 @@ fun NotificationCenter(
     var pendingRequests by remember { mutableStateOf(listOf<FriendRequest>()) }
     var pendingGroupInvites by remember { mutableStateOf(listOf<FreeTimeApiService.GroupInvitation>()) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val inAppNotifications = InAppNotificationStore.notifications
 
     LaunchedEffect(Unit) {
@@ -1845,7 +1846,7 @@ fun NotificationCenter(
                             InAppNotification(
                                 type = "groupInvite",
                                 title = invite.groupName,
-                                description = "${invite.inviterDisplayName.ifEmpty { invite.inviterUsername }} invited you to join",
+                                description = context.getString(R.string.home_inviter_invited_you_format, invite.inviterDisplayName.ifEmpty { invite.inviterUsername }),
                                 senderId = invite.groupId,
                                 inviteId = invite.inviteId
                             )
@@ -1880,7 +1881,7 @@ fun NotificationCenter(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Notifications",
+                    stringResource(R.string.home_notifications),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = CyberpunkTheme.White
@@ -1909,7 +1910,7 @@ fun NotificationCenter(
                 if (pendingRequests.isNotEmpty()) {
                     item {
                         Text(
-                            "Friend Requests (${pendingRequests.size})",
+                            stringResource(R.string.home_friend_requests_count_format, pendingRequests.size),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF00FFFF),
@@ -1943,7 +1944,7 @@ fun NotificationCenter(
                 if (inAppNotifications.isNotEmpty()) {
                     item {
                         Text(
-                            "Recent Activity (${inAppNotifications.size})",
+                            stringResource(R.string.home_recent_activity_count_format, inAppNotifications.size),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberpunkTheme.PrimaryPurple,
@@ -1983,7 +1984,7 @@ fun NotificationCenter(
                                         description = notif.description,
                                         time = timeAgo,
                                         color = Color(0xFF00FFFF),
-                                        badge = "Friend Request"
+                                        badge = stringResource(R.string.home_friend_request_badge)
                                     )
                                 }
                             }
@@ -1999,7 +2000,7 @@ fun NotificationCenter(
                                         description = notif.description,
                                         time = timeAgo,
                                         color = Color(0xFF00FF00),
-                                        badge = if (notif.type == "roomMessage" || notif.type == "channelMessage") "Room" else "Message"
+                                        badge = if (notif.type == "roomMessage" || notif.type == "channelMessage") stringResource(R.string.home_room) else stringResource(R.string.home_message)
                                     )
                                     if (notif.senderId.isNotEmpty()) {
                                         Row(
@@ -2020,13 +2021,13 @@ fun NotificationCenter(
                                             ) {
                                                 Icon(
                                                     imageVector = if (isMuted.value) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                                                    contentDescription = if (isMuted.value) "Unmute" else "Mute",
+                                                    contentDescription = if (isMuted.value) stringResource(R.string.home_unmute) else stringResource(R.string.home_mute),
                                                     tint = muteColor,
                                                     modifier = Modifier.size(12.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(3.dp))
                                                 Text(
-                                                    if (isMuted.value) "Unmute" else "Mute",
+                                                    if (isMuted.value) stringResource(R.string.home_unmute) else stringResource(R.string.home_mute),
                                                     fontSize = 10.sp,
                                                     color = muteColor
                                                 )
@@ -2057,7 +2058,7 @@ fun NotificationCenter(
                                             description = notif.description,
                                             time = timeAgo,
                                             color = CyberpunkTheme.CyberCyan,
-                                            badge = "Group"
+                                            badge = stringResource(R.string.home_group)
                                         )
                                     }
                                     if (isMuted) {
@@ -2070,13 +2071,13 @@ fun NotificationCenter(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.VolumeOff,
-                                                contentDescription = "Muted",
+                                                contentDescription = stringResource(R.string.home_muted),
                                                 tint = Color(0xFFFF4444),
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Spacer(modifier = Modifier.width(3.dp))
                                             Text(
-                                                "Muted",
+                                                stringResource(R.string.home_muted),
                                                 fontSize = 10.sp,
                                                 color = Color(0xFFFF4444)
                                             )
@@ -2113,19 +2114,19 @@ fun NotificationCenter(
                                         description = notif.description,
                                         time = timeAgo,
                                         color = Color(0xFFFFAA00),
-                                        badge = "Group Invite"
+                                        badge = stringResource(R.string.home_group_invite)
                                     )
                                 }
                             }
 
                             else -> {
                                 val (icon, color, badge) = when (notif.type) {
-                                    "friendAccepted" -> Triple(Icons.Default.CheckCircle, Color(0xFF00FF00), "Accepted")
-                                    "groupVote", "group_vote", "group_invite" -> Triple(Icons.Default.Group, Color(0xFFFFAA00), "Group")
-                                    "mediaDownloadRequest", "media_req" -> Triple(Icons.Default.Download, Color(0xFFFFAA00), "Download Req.")
-                                    "mediaApproved" -> Triple(Icons.Default.CheckCircle, Color(0xFF00FF00), "Approved")
-                                    "mediaDenied" -> Triple(Icons.Default.Block, Color(0xFFFF4444), "Denied")
-                                    else -> Triple(Icons.Default.Notifications, CyberpunkTheme.PrimaryPurple, "Notification")
+                                    "friendAccepted" -> Triple(Icons.Default.CheckCircle, Color(0xFF00FF00), stringResource(R.string.home_accepted))
+                                    "groupVote", "group_vote", "group_invite" -> Triple(Icons.Default.Group, Color(0xFFFFAA00), stringResource(R.string.home_group))
+                                    "mediaDownloadRequest", "media_req" -> Triple(Icons.Default.Download, Color(0xFFFFAA00), stringResource(R.string.home_download_req))
+                                    "mediaApproved" -> Triple(Icons.Default.CheckCircle, Color(0xFF00FF00), stringResource(R.string.home_approved))
+                                    "mediaDenied" -> Triple(Icons.Default.Block, Color(0xFFFF4444), stringResource(R.string.home_denied))
+                                    else -> Triple(Icons.Default.Notifications, CyberpunkTheme.PrimaryPurple, stringResource(R.string.home_notification))
                                 }
 
                                 Surface(
@@ -2173,7 +2174,7 @@ fun NotificationCenter(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    "No new notifications",
+                                    stringResource(R.string.home_no_new_notifications),
                                     color = CyberpunkTheme.LightGray,
                                     fontSize = 12.sp
                                 )
@@ -2313,7 +2314,7 @@ fun FriendRequestActionCard(
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        "Sent you a friend request",
+                        stringResource(R.string.home_sent_you_a_friend_request),
                         fontSize = 11.sp, color = CyberpunkTheme.LightGray
                     )
                 }
@@ -2347,7 +2348,7 @@ fun FriendRequestActionCard(
                         border = BorderStroke(1.dp, Color(0xFFFF4444).copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF4444))
                     ) {
-                        Text("DECLINE", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.home_decline_upper), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { isActing = true; onAccept() },
@@ -2358,7 +2359,7 @@ fun FriendRequestActionCard(
                             contentColor = Color(0xFF00FFFF)
                         )
                     ) {
-                        Text("ACCEPT", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.home_accept_upper), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -2441,7 +2442,7 @@ fun GroupInviteActionCard(
                         border = BorderStroke(1.dp, Color(0xFFFF4444).copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF4444))
                     ) {
-                        Text("DECLINE", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.home_decline_upper), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { isActing = true; onJoin() },
@@ -2452,7 +2453,7 @@ fun GroupInviteActionCard(
                             contentColor = Color(0xFFFFAA00)
                         )
                     ) {
-                        Text("JOIN", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.home_join_upper), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -2537,7 +2538,7 @@ fun ChatListItem(
                 if (chat.id == com.freetime.app.api.ANNOUNCEMENT_USER_ID) {
                     Image(
                         painter = painterResource(id = com.freetime.app.R.drawable.saying),
-                        contentDescription = "Announcement Mascot",
+                        contentDescription = stringResource(R.string.home_announcement_mascot),
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
@@ -2550,7 +2551,7 @@ fun ChatListItem(
                             .data(chat.avatarUrl)
                             .crossfade(true)
                             .build(),
-                        contentDescription = "${chat.name}'s avatar",
+                        contentDescription = stringResource(R.string.home_user_avatar_format, chat.name),
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
@@ -2626,7 +2627,7 @@ fun ChatListItem(
                             if (com.freetime.app.data.local.SharedPreferencesHelper(LocalContext.current).isUserMuted(chat.id)) {
                                 Icon(
                                     Icons.Default.VolumeOff,
-                                    contentDescription = "Muted",
+                                    contentDescription = stringResource(R.string.home_muted),
                                     tint = Color(0xFFFF6B6B).copy(alpha = 0.7f),
                                     modifier = Modifier.size(12.dp)
                                 )
@@ -2859,7 +2860,7 @@ fun MascotSidebar(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.saying),
-                    contentDescription = "Cody - Helper Mascot",
+                    contentDescription = stringResource(R.string.home_cody_helper_mascot),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(8.dp),
@@ -2933,7 +2934,7 @@ fun ServerOfflineBanner() {
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Your connection with the FreeTime servers is unstable. Some messages or media might take a while to be sent.",
+                text = stringResource(R.string.home_server_connection_unstable),
                 color = Color(0xFFFFD98A),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
@@ -3075,7 +3076,7 @@ fun GroupListItem(
                     )
                 }
                 Text(
-                    "${group.memberCount} members",
+                    stringResource(R.string.home_members_format, group.memberCount),
                     color = CyberpunkTheme.CyberCyan.copy(alpha = 0.7f),
                     fontSize = 11.sp
                 )
@@ -3100,7 +3101,7 @@ fun GroupListItem(
             if (isMuted) {
                 Icon(
                     Icons.Default.VolumeOff,
-                    contentDescription = "Muted",
+                    contentDescription = stringResource(R.string.home_muted),
                     tint = Color(0xFFFF4444),
                     modifier = Modifier.size(18.dp)
                 )
@@ -3127,7 +3128,7 @@ fun EmptyChatList(searchQuery: String) {
     ) {
         Image(
             painter = painterResource(id = R.drawable.open_arms),
-            contentDescription = "No chats",
+            contentDescription = stringResource(R.string.home_no_chats_desc),
             modifier = Modifier
                 .size(120.dp),
             contentScale = ContentScale.Fit
@@ -3136,7 +3137,7 @@ fun EmptyChatList(searchQuery: String) {
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            if (searchQuery.isEmpty()) "No conversations yet" else "No results found",
+            if (searchQuery.isEmpty()) stringResource(R.string.home_no_conversations_yet) else stringResource(R.string.home_no_results_found),
             color = CyberpunkTheme.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -3146,9 +3147,9 @@ fun EmptyChatList(searchQuery: String) {
 
         Text(
             if (searchQuery.isEmpty())
-                "Start a new conversation to get going!"
+                stringResource(R.string.home_start_new_conversation_to_get_going)
             else
-                "Try a different search term",
+                stringResource(R.string.home_try_a_different_search_term),
             color = CyberpunkTheme.LightGray,
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 8.dp),
@@ -3251,13 +3252,13 @@ fun FriendRequestBanner(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Friend Requests",
+                    text = stringResource(R.string.home_friend_requests),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = Color.White
                 )
                 Text(
-                    text = "$count pending request${if (count != 1) "s" else ""}",
+                    text = stringResource(if (count != 1) R.string.home_pending_requests_format else R.string.home_pending_request_format, count),
                     fontSize = 11.sp,
                     color = CyberpunkTheme.LightGray
                 )
@@ -3268,7 +3269,7 @@ fun FriendRequestBanner(
                 color = Color(0xFFFF00FF).copy(alpha = 0.15f)
             ) {
                 Text(
-                    text = "VIEW",
+                    text = stringResource(R.string.home_view_upper),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,

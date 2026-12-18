@@ -1,5 +1,7 @@
 package com.freetime.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -102,7 +104,7 @@ fun CreateGroupScreen(
             TopAppBar(
                 title = {
                     Text(
-                        if (currentStep == 1) "Create New Group" else "Add Members",
+                        if (currentStep == 1) stringResource(com.freetime.app.R.string.grp_create_new_group) else stringResource(com.freetime.app.R.string.grp_add_members),
                         color = Color.White
                     )
                 },
@@ -110,7 +112,7 @@ fun CreateGroupScreen(
                     IconButton(onClick = {
                         if (currentStep == 2) currentStep = 1 else onCancel()
                     }) {
-                        Icon(Icons.Default.ArrowBack, "Back", tint = Color.White)
+                        Icon(Icons.Default.ArrowBack, stringResource(com.freetime.app.R.string.grp_back), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -126,12 +128,12 @@ fun CreateGroupScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text("Group Details", fontSize = 18.sp, color = accentColor, fontWeight = FontWeight.Bold)
+                    Text(stringResource(com.freetime.app.R.string.grp_group_details), fontSize = 18.sp, color = accentColor, fontWeight = FontWeight.Bold)
 
                     OutlinedTextField(
                         value = groupName,
                         onValueChange = { groupName = it },
-                        label = { Text("Group Name") },
+                        label = { Text(stringResource(com.freetime.app.R.string.grp_group_name)) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         singleLine = true
@@ -139,7 +141,7 @@ fun CreateGroupScreen(
                     OutlinedTextField(
                         value = groupDescription,
                         onValueChange = { groupDescription = it },
-                        label = { Text("Description (optional)") },
+                        label = { Text(stringResource(com.freetime.app.R.string.grp_description_optional)) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
                     )
@@ -156,21 +158,21 @@ fun CreateGroupScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = accentColor)
                     ) {
-                        Text("Next: Select Members")
+                        Text(stringResource(com.freetime.app.R.string.grp_next_select_members))
                     }
 
                     OutlinedButton(
                         onClick = onCancel,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Cancel")
+                        Text(stringResource(com.freetime.app.R.string.grp_cancel))
                     }
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     val selectedCount = friends.count { it.isSelected }
                     Text(
-                        "$selectedCount member${if (selectedCount != 1) "s" else ""} selected",
+                        if (selectedCount != 1) stringResource(com.freetime.app.R.string.grp_members_selected, selectedCount) else stringResource(com.freetime.app.R.string.grp_member_selected, selectedCount),
                         color = CyberpunkTheme.LightGray,
                         fontSize = 14.sp,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
@@ -185,8 +187,8 @@ fun CreateGroupScreen(
                             modifier = Modifier.fillMaxWidth().padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("No friends yet", color = Color.Gray, fontSize = 16.sp)
-                            Text("Add friends first to create a group", color = Color.Gray, fontSize = 12.sp)
+                            Text(stringResource(com.freetime.app.R.string.grp_no_friends_yet), color = Color.Gray, fontSize = 16.sp)
+                            Text(stringResource(com.freetime.app.R.string.grp_add_friends_first_create), color = Color.Gray, fontSize = 12.sp)
                         }
                     } else {
                         LazyColumn(
@@ -228,12 +230,12 @@ fun CreateGroupScreen(
                                             onGroupCreated(group.groupId)
                                         },
                                         onFailure = { error ->
-                                            errorMessage = "Failed to create group: ${error.message}"
+                                            errorMessage = context.getString(com.freetime.app.R.string.grp_failed_create_group, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                         }
                                     )
                                 } catch (e: Exception) {
                                     if (e is kotlinx.coroutines.CancellationException) throw e
-                                    errorMessage = "Error: ${e.message}"
+                                    errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                 } finally {
                                     isLoading = false
                                 }
@@ -248,9 +250,9 @@ fun CreateGroupScreen(
                         if (isLoading) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
                             Spacer(Modifier.width(8.dp))
-                            Text("Creating...")
+                            Text(stringResource(com.freetime.app.R.string.grp_creating))
                         } else {
-                            Text("Create Group")
+                            Text(stringResource(com.freetime.app.R.string.grp_create_group))
                         }
                     }
                 }
@@ -281,7 +283,7 @@ private fun FriendSelectionItem(
             contentAlignment = Alignment.Center
         ) {
             if (friend.isSelected) {
-                Icon(Icons.Default.Check, "Selected", tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Check, stringResource(com.freetime.app.R.string.grp_selected), tint = Color.White, modifier = Modifier.size(20.dp))
             } else {
                 Text(
                     friend.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",

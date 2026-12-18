@@ -8,6 +8,8 @@ import com.freetime.app.ui.components.telegram.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -89,7 +91,8 @@ fun ForgotPasswordScreen(
     onDone: () -> Unit = {}
 ) {
     val isUsernameMode = mode == "username"
-    val title = if (isUsernameMode) "Forgot Username" else "Forgot Password"
+    val title = if (isUsernameMode) stringResource(com.freetime.app.R.string.auth_forgot_username_title) else stringResource(com.freetime.app.R.string.auth_forgot_password_title)
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val api = remember { ApiClient.getInstance() }
 
@@ -122,12 +125,12 @@ fun ForgotPasswordScreen(
             }
             return raw
         }
-        return "Request failed (HTTP $status)."
+        return context.getString(com.freetime.app.R.string.auth_request_failed_http_format, status)
     }
 
     fun startRecovery() {
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-            error = "Enter a valid email address."
+            error = context.getString(com.freetime.app.R.string.auth_enter_valid_email)
             return
         }
         busy = true
@@ -153,11 +156,11 @@ fun ForgotPasswordScreen(
                     tempToken = body.tempToken.orEmpty()
                     stage = "code"
                 } else {
-                    result = body.message.ifBlank { "If that address is registered, check your email." }
+                    result = body.message.ifBlank { context.getString(com.freetime.app.R.string.auth_if_address_registered_check_email) }
                     stage = "done"
                 }
             } catch (e: Exception) {
-                error = "Network error: ${e.localizedMessage ?: "Connection failed"}"
+                error = context.getString(com.freetime.app.R.string.auth_network_error_format, e.localizedMessage ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
             } finally {
                 busy = false
             }
@@ -166,7 +169,7 @@ fun ForgotPasswordScreen(
 
     fun verifyCode() {
         if (code.isBlank()) {
-            error = "Enter the code from your authenticator app (a backup code also works)."
+            error = context.getString(com.freetime.app.R.string.auth_enter_code_backup_also_works)
             return
         }
         busy = true
@@ -189,22 +192,22 @@ fun ForgotPasswordScreen(
                 }
                 sessionToken = body.token.orEmpty()
                 if (sessionToken.isBlank()) {
-                    error = "The server did not return a session token. Please try again."
+                    error = context.getString(com.freetime.app.R.string.auth_no_session_token_from_server)
                     return@launch
                 }
                 if (isUsernameMode) {
                     val username = body.user?.username.orEmpty()
                     result = if (username.isNotBlank()) {
-                        "Your username is: $username"
+                        context.getString(com.freetime.app.R.string.auth_your_username_is_format, username)
                     } else {
-                        "Your username could not be retrieved. Please contact support."
+                        context.getString(com.freetime.app.R.string.auth_username_not_retrieved)
                     }
                     stage = "done"
                 } else {
                     stage = "password"
                 }
             } catch (e: Exception) {
-                error = "Network error: ${e.localizedMessage ?: "Connection failed"}"
+                error = context.getString(com.freetime.app.R.string.auth_network_error_format, e.localizedMessage ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
             } finally {
                 busy = false
             }
@@ -213,7 +216,7 @@ fun ForgotPasswordScreen(
 
     fun resetPassword() {
         if (newPassword.length !in 5..15) {
-            error = "Choose a password between 5 and 15 characters."
+            error = context.getString(com.freetime.app.R.string.auth_choose_password_5_15)
             return
         }
         busy = true
@@ -234,10 +237,10 @@ fun ForgotPasswordScreen(
                     error = errorText(raw, response.code())
                     return@launch
                 }
-                result = body.message.ifBlank { "Your password has been updated. You can now log in." }
+                result = body.message.ifBlank { context.getString(com.freetime.app.R.string.auth_password_updated_login) }
                 stage = "done"
             } catch (e: Exception) {
-                error = "Network error: ${e.localizedMessage ?: "Connection failed"}"
+                error = context.getString(com.freetime.app.R.string.auth_network_error_format, e.localizedMessage ?: context.getString(com.freetime.app.R.string.auth_connection_failed))
             } finally {
                 busy = false
             }
@@ -254,13 +257,13 @@ fun ForgotPasswordScreen(
         Text(text = title, fontSize = 24.sp, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(16.dp))
         val prompt = when (stage) {
-            "code" -> "Enter the 6-digit code from your authenticator app, or a backup code."
-            "password" -> "Choose a new password for your account."
+            "code" -> stringResource(com.freetime.app.R.string.auth_enter_6digit_or_backup)
+            "password" -> stringResource(com.freetime.app.R.string.auth_choose_new_password)
             "done" -> result
             else -> if (isUsernameMode) {
-                "Enter your email to recover your username"
+                stringResource(com.freetime.app.R.string.auth_enter_email_recover_username)
             } else {
-                "Enter your email to reset your password"
+                stringResource(com.freetime.app.R.string.auth_enter_email_reset_password)
             }
         }
         Text(text = prompt, textAlign = TextAlign.Center)
@@ -270,7 +273,7 @@ fun ForgotPasswordScreen(
             "email" -> OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email") },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_email)) },
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
@@ -278,7 +281,7 @@ fun ForgotPasswordScreen(
             "code" -> OutlinedTextField(
                 value = code,
                 onValueChange = { code = it },
-                label = { Text("Authenticator code") },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_authenticator_code_label)) },
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
@@ -286,7 +289,7 @@ fun ForgotPasswordScreen(
             "password" -> OutlinedTextField(
                 value = newPassword,
                 onValueChange = { newPassword = it },
-                label = { Text("New password") },
+                label = { Text(stringResource(com.freetime.app.R.string.auth_new_password_label)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 enabled = !busy,
@@ -313,12 +316,12 @@ fun ForgotPasswordScreen(
                     stage = "email"
                     error = ""
                 }
-            }) { Text("Back") }
+            }) { Text(stringResource(com.freetime.app.R.string.auth_back)) }
             when (stage) {
-                "email" -> Button(onClick = { startRecovery() }, enabled = !busy) { Text("Continue") }
-                "code" -> Button(onClick = { verifyCode() }, enabled = !busy) { Text("Verify") }
-                "password" -> Button(onClick = { resetPassword() }, enabled = !busy) { Text("Change password") }
-                else -> Button(onClick = onDone) { Text("Back to login") }
+                "email" -> Button(onClick = { startRecovery() }, enabled = !busy) { Text(stringResource(com.freetime.app.R.string.auth_continue)) }
+                "code" -> Button(onClick = { verifyCode() }, enabled = !busy) { Text(stringResource(com.freetime.app.R.string.auth_verify)) }
+                "password" -> Button(onClick = { resetPassword() }, enabled = !busy) { Text(stringResource(com.freetime.app.R.string.auth_change_password)) }
+                else -> Button(onClick = onDone) { Text(stringResource(com.freetime.app.R.string.auth_back_to_login)) }
             }
         }
     }
@@ -326,10 +329,10 @@ fun ForgotPasswordScreen(
     if (showSupportDialog) {
         AlertDialog(
             onDismissRequest = { showSupportDialog = false },
-            title = { Text("Recovery unavailable") },
-            text = { Text("Contact the FreeTime support saying the following error code: error852456") },
+            title = { Text(stringResource(com.freetime.app.R.string.auth_recovery_unavailable)) },
+            text = { Text(stringResource(com.freetime.app.R.string.auth_contact_support_error_code)) },
             confirmButton = {
-                TextButton(onClick = { showSupportDialog = false }) { Text("OK") }
+                TextButton(onClick = { showSupportDialog = false }) { Text(stringResource(com.freetime.app.R.string.auth_ok)) }
             }
         )
     }

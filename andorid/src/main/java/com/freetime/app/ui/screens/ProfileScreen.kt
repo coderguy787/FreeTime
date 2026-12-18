@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,7 +65,8 @@ fun ProfileScreen(
     var username by remember { mutableStateOf("CYBER_USER") }
     var userId by remember { mutableStateOf("") }
     var userStatus by remember { mutableStateOf("Online") }
-    var userBio by remember { mutableStateOf("Welcome to FreeTime Network") }
+    val defaultBio = stringResource(com.freetime.app.R.string.prof_default_bio)
+    var userBio by remember { mutableStateOf(defaultBio) }
     var userInterests by remember { mutableStateOf<List<String>>(emptyList()) }
     var isEditingProfile by remember { mutableStateOf(false) }
     var selectedAvatar by remember { mutableStateOf(0) }
@@ -159,7 +161,7 @@ fun ProfileScreen(
                         prefs.saveProfileImage(cacheBustedUrl)
                         pendingImageUri = null
                         updateError = ""
-                        android.widget.Toast.makeText(context, "Photo updated successfully!", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.prof_photo_updated), android.widget.Toast.LENGTH_SHORT).show()
 
                         android.util.Log.d("ProfileScreen", "Image uploaded successfully (cache-busted), reloading profile from server...")
                         try {
@@ -176,7 +178,7 @@ fun ProfileScreen(
                                     android.util.Log.d("ProfileScreen", " Profile image confirmed on server (cache-busted): ${finalCacheBustedUrl}")
                                 } else {
                                     android.util.Log.w("ProfileScreen", " Profile image NOT found on server after upload!")
-                                    updateError = "Warning: Image uploaded but not persisted to server database"
+                                    updateError = context.getString(com.freetime.app.R.string.prof_image_not_persisted_warning)
                                 }
                             }
                             profileResult.onFailure { error ->
@@ -187,18 +189,18 @@ fun ProfileScreen(
                         }
                     },
                     onFailure = { error ->
-                        updateError = error.message ?: "Failed to update the photo!"
+                        updateError = error.message ?: context.getString(com.freetime.app.R.string.prof_photo_update_failed)
                         android.util.Log.e("ProfileScreen", "Image upload failed: ${error.message}")
-                        android.widget.Toast.makeText(context, error.message ?: "Failed to update the photo!", android.widget.Toast.LENGTH_LONG).show()
+                        android.widget.Toast.makeText(context, error.message ?: context.getString(com.freetime.app.R.string.prof_photo_update_failed), android.widget.Toast.LENGTH_LONG).show()
                         pendingImageUri = null
                     }
                 )
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                updateError = "Failed to update the photo!"
+                updateError = context.getString(com.freetime.app.R.string.prof_photo_update_failed)
                 android.util.Log.e("ProfileScreen", "Exception during image upload: ${e.message}", e)
-                android.widget.Toast.makeText(context, "Failed to update the photo!", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.prof_photo_update_failed), android.widget.Toast.LENGTH_LONG).show()
             } finally {
                 isUploadingImage = false
             }
@@ -249,7 +251,7 @@ fun ProfileScreen(
                                         android.util.Log.d("ProfileScreen", " Profile banner confirmed on server")
                                     } else {
                                         android.util.Log.w("ProfileScreen", " Banner NOT found on server after upload!")
-                                        updateError = "Warning: Banner uploaded but not persisted to server database"
+                                        updateError = context.getString(com.freetime.app.R.string.prof_banner_not_persisted_warning)
                                     }
                                 }
                                 profileResult.onFailure { error ->
@@ -260,7 +262,7 @@ fun ProfileScreen(
                             }
                         },
                         onFailure = { error ->
-                            updateError = "Banner upload failed: ${error.message}"
+                            updateError = context.getString(com.freetime.app.R.string.prof_banner_upload_failed, error.message ?: "")
                             android.util.Log.e("ProfileScreen", "Banner upload failed: ${error.message}")
                             pendingBannerUri = null
                         }
@@ -269,7 +271,7 @@ fun ProfileScreen(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                updateError = "Error uploading banner: ${e.message}"
+                updateError = context.getString(com.freetime.app.R.string.prof_banner_upload_error, e.message ?: "")
                 android.util.Log.e("ProfileScreen", "Exception during banner upload: ${e.message}", e)
             } finally {
                 isUploadingBanner = false
@@ -289,13 +291,13 @@ fun ProfileScreen(
                     updateError = ""
                 },
                 onFailure = { error ->
-                    updateError = "Failed to delete banner: ${error.message}"
+                    updateError = context.getString(com.freetime.app.R.string.prof_banner_delete_failed, error.message ?: "")
                 }
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            updateError = "Error deleting banner: ${e.message}"
+            updateError = context.getString(com.freetime.app.R.string.prof_banner_delete_error, e.message ?: "")
         } finally {
             isDeletingBanner = false
         }
@@ -308,11 +310,11 @@ fun ProfileScreen(
         result.fold(
             onSuccess = {
                 availabilityStatus = status
-                preferencesSuccess = "Status updated"
+                preferencesSuccess = context.getString(com.freetime.app.R.string.prof_status_updated)
                 android.util.Log.d("ProfileScreen", "Availability status saved: $status")
             },
             onFailure = { error ->
-                preferencesError = "Failed to update status: ${error.message}"
+                preferencesError = context.getString(com.freetime.app.R.string.prof_status_update_failed, error.message ?: "")
                 android.util.Log.e("ProfileScreen", "Error saving status: ${error.message}")
             }
         )
@@ -326,11 +328,11 @@ fun ProfileScreen(
         result.fold(
             onSuccess = {
                 statusMessage = message
-                preferencesSuccess = "Status message updated"
+                preferencesSuccess = context.getString(com.freetime.app.R.string.prof_status_message_updated)
                 android.util.Log.d("ProfileScreen", "Status message saved: $message")
             },
             onFailure = { error ->
-                preferencesError = "Failed to update message: ${error.message}"
+                preferencesError = context.getString(com.freetime.app.R.string.prof_status_message_update_failed, error.message ?: "")
                 android.util.Log.e("ProfileScreen", "Error saving message: ${error.message}")
             }
         )
@@ -344,11 +346,11 @@ fun ProfileScreen(
         result.fold(
             onSuccess = {
                 preferredLanguage = language
-                preferencesSuccess = "Language updated"
+                preferencesSuccess = context.getString(com.freetime.app.R.string.prof_language_updated)
                 android.util.Log.d("ProfileScreen", "Language preference saved: $language")
             },
             onFailure = { error ->
-                preferencesError = "Failed to update language: ${error.message}"
+                preferencesError = context.getString(com.freetime.app.R.string.prof_language_update_failed, error.message ?: "")
                 android.util.Log.e("ProfileScreen", "Error saving language: ${error.message}")
             }
         )
@@ -362,11 +364,11 @@ fun ProfileScreen(
         result.fold(
             onSuccess = {
                 preferredTheme = theme
-                preferencesSuccess = "Theme updated"
+                preferencesSuccess = context.getString(com.freetime.app.R.string.prof_theme_updated)
                 android.util.Log.d("ProfileScreen", "Theme preference saved: $theme")
             },
             onFailure = { error ->
-                preferencesError = "Failed to update theme: ${error.message}"
+                preferencesError = context.getString(com.freetime.app.R.string.prof_theme_update_failed, error.message ?: "")
                 android.util.Log.e("ProfileScreen", "Error saving theme: ${error.message}")
             }
         )
@@ -430,7 +432,7 @@ fun ProfileScreen(
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Text(
-                        "> PROFILE_CONFIG <",
+                        stringResource(com.freetime.app.R.string.prof_profile_config),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -497,7 +499,7 @@ fun ProfileScreen(
                                 .data(imageData)
                                 .crossfade(300)
                                 .build(),
-                            contentDescription = "Profile Picture",
+                            contentDescription = stringResource(com.freetime.app.R.string.prof_profile_picture),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape),
@@ -533,7 +535,7 @@ fun ProfileScreen(
                     ) {
                         Icon(
                             if (pendingImageUri != null) Icons.Filled.Check else Icons.Filled.Edit,
-                            contentDescription = if (pendingImageUri != null) "Confirm photo" else "Change photo",
+                            contentDescription = if (pendingImageUri != null) stringResource(com.freetime.app.R.string.prof_confirm_photo) else stringResource(com.freetime.app.R.string.prof_change_photo),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -559,7 +561,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Filled.Close, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("CANCEL", fontSize = 12.sp)
+                        Text(stringResource(com.freetime.app.R.string.prof_cancel_upper), fontSize = 12.sp)
                     }
                     Button(
                         onClick = { scope.launch { confirmUpload() } },
@@ -569,7 +571,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Filled.CloudUpload, null, modifier = Modifier.size(16.dp), tint = CyberpunkTheme.CyberBlack)
                         Spacer(Modifier.width(4.dp))
-                        Text("UPLOAD", fontSize = 12.sp, color = CyberpunkTheme.CyberBlack)
+                        Text(stringResource(com.freetime.app.R.string.prof_upload_upper), fontSize = 12.sp, color = CyberpunkTheme.CyberBlack)
                     }
                 }
             }
@@ -605,7 +607,7 @@ fun ProfileScreen(
                                 .data(bannerImageData)
                                 .crossfade(300)
                                 .build(),
-                            contentDescription = "Profile Banner",
+                            contentDescription = stringResource(com.freetime.app.R.string.prof_profile_banner),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -617,13 +619,13 @@ fun ProfileScreen(
                         ) {
                             Icon(
                                 Icons.Filled.Image,
-                                contentDescription = "Upload Banner",
+                                contentDescription = stringResource(com.freetime.app.R.string.prof_upload_banner),
                                 modifier = Modifier.size(40.dp),
                                 tint = CyberpunkTheme.PrimaryPurple.copy(alpha = 0.6f)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Tap to upload banner",
+                                stringResource(com.freetime.app.R.string.prof_tap_upload_banner),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CyberpunkTheme.GhostGray
                             )
@@ -642,7 +644,7 @@ fun ProfileScreen(
                     ) {
                         Icon(
                             if (pendingBannerUri != null) Icons.Filled.Check else Icons.Filled.Edit,
-                            contentDescription = "Edit banner",
+                            contentDescription = stringResource(com.freetime.app.R.string.prof_edit_banner),
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -683,7 +685,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Filled.Close, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("CANCEL", fontSize = 12.sp)
+                        Text(stringResource(com.freetime.app.R.string.prof_cancel_upper), fontSize = 12.sp)
                     }
                     Button(
                         onClick = { scope.launch { confirmBannerUpload() } },
@@ -693,7 +695,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Filled.CloudUpload, null, modifier = Modifier.size(16.dp), tint = CyberpunkTheme.CyberBlack)
                         Spacer(Modifier.width(4.dp))
-                        Text("UPLOAD", fontSize = 12.sp, color = CyberpunkTheme.CyberBlack)
+                        Text(stringResource(com.freetime.app.R.string.prof_upload_upper), fontSize = 12.sp, color = CyberpunkTheme.CyberBlack)
                     }
                 }
             }
@@ -705,7 +707,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(0.9f)
             ) {
                 Text(
-                    "[$username]",
+                    stringResource(com.freetime.app.R.string.prof_username_bracket, username),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp
@@ -716,7 +718,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    "ID: $userId",
+                    stringResource(com.freetime.app.R.string.prof_user_id, userId),
                     style = MaterialTheme.typography.labelMedium,
                     color = CyberpunkTheme.GhostGray
                 )
@@ -740,8 +742,7 @@ fun ProfileScreen(
                                 .background(CyberpunkTheme.PrimaryPurple)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            userStatus,
+                        Text(when (userStatus) { "Online" -> stringResource(com.freetime.app.R.string.prof_status_opt_online); "Available" -> stringResource(com.freetime.app.R.string.prof_status_opt_available); "Away" -> stringResource(com.freetime.app.R.string.prof_status_opt_away); "Do Not Disturb" -> stringResource(com.freetime.app.R.string.prof_status_opt_dnd); "Invisible" -> stringResource(com.freetime.app.R.string.prof_status_opt_invisible); else -> userStatus },
                             style = MaterialTheme.typography.labelSmall,
                             color = CyberpunkTheme.PrimaryPurple
                         )
@@ -759,7 +760,7 @@ fun ProfileScreen(
                         color = CyberpunkTheme.DarkGray.copy(alpha = 0.6f)
                     ) {
                         Text(
-                            "// $userBio",
+                            stringResource(com.freetime.app.R.string.prof_bio_prefix, userBio),
                             modifier = Modifier.padding(12.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = CyberpunkTheme.GhostGray,
@@ -781,7 +782,7 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "[CUSTOMIZATION_OPTIONS]",
+                    stringResource(com.freetime.app.R.string.prof_customization_options),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
                     color = CyberpunkTheme.PrimaryPurple
                 )
@@ -789,7 +790,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    "Avatar Color Themes:",
+                    stringResource(com.freetime.app.R.string.prof_avatar_color_themes),
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberpunkTheme.GhostGray
                 )
@@ -846,9 +847,9 @@ fun ProfileScreen(
                         ),
                         shape = RoundedCornerShape(6.dp)
                     ) {
-                        Icon(Icons.Filled.Edit, "Edit", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Edit, stringResource(com.freetime.app.R.string.prof_edit), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("EDIT", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(com.freetime.app.R.string.prof_edit_upper), style = MaterialTheme.typography.labelSmall)
                     }
 
                     Button(
@@ -861,9 +862,9 @@ fun ProfileScreen(
                         ),
                         shape = RoundedCornerShape(6.dp)
                     ) {
-                        Icon(Icons.Filled.AccountCircle, "Avatar", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.AccountCircle, stringResource(com.freetime.app.R.string.prof_avatar), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("AVATAR", style = MaterialTheme.typography.labelSmall, color = CyberpunkTheme.CyberBlack)
+                        Text(stringResource(com.freetime.app.R.string.prof_avatar_upper), style = MaterialTheme.typography.labelSmall, color = CyberpunkTheme.CyberBlack)
                     }
                 }
             }
@@ -889,7 +890,7 @@ fun ProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        "> ACCOUNT_PREFERENCES <",
+                        stringResource(com.freetime.app.R.string.prof_account_preferences),
                         style = MaterialTheme.typography.labelSmall,
                         color = CyberpunkTheme.PrimaryPurple,
                         fontSize = 12.sp,
@@ -898,7 +899,7 @@ fun ProfileScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "Availability Status",
+                            stringResource(com.freetime.app.R.string.prof_availability_status),
                             style = MaterialTheme.typography.labelSmall,
                             color = CyberpunkTheme.GhostGray,
                             fontSize = 10.sp
@@ -929,7 +930,7 @@ fun ProfileScreen(
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Text(
-                                        status.uppercase(),
+                                        when (status) { "available" -> stringResource(com.freetime.app.R.string.prof_avail_available); "away" -> stringResource(com.freetime.app.R.string.prof_avail_away); "busy" -> stringResource(com.freetime.app.R.string.prof_avail_busy); "offline" -> stringResource(com.freetime.app.R.string.prof_avail_offline); else -> status.uppercase() },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 9.sp,
                                         color = if (availabilityStatus == status)
@@ -942,7 +943,7 @@ fun ProfileScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "Status Message (max 500 chars)",
+                            stringResource(com.freetime.app.R.string.prof_status_message_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = CyberpunkTheme.GhostGray,
                             fontSize = 10.sp
@@ -965,7 +966,7 @@ fun ProfileScreen(
                                     unfocusedBorderColor = CyberpunkTheme.DarkGray,
                                     focusedLabelColor = CyberpunkTheme.PrimaryMagenta
                                 ),
-                                placeholder = { Text("Your status...", fontSize = 10.sp) },
+                                placeholder = { Text(stringResource(com.freetime.app.R.string.prof_your_status_placeholder), fontSize = 10.sp) },
                                 singleLine = false,
                                 maxLines = 2
                             )
@@ -986,7 +987,7 @@ fun ProfileScreen(
                                 contentPadding = PaddingValues(0.dp),
                                 shape = RoundedCornerShape(4.dp)
                             ) {
-                                Text("SET", style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, color = CyberpunkTheme.CyberBlack)
+                                Text(stringResource(com.freetime.app.R.string.prof_set_upper), style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, color = CyberpunkTheme.CyberBlack)
                             }
                         }
                     }
@@ -1000,7 +1001,7 @@ fun ProfileScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                "Language",
+                                stringResource(com.freetime.app.R.string.prof_language),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CyberpunkTheme.GhostGray,
                                 fontSize = 10.sp
@@ -1035,11 +1036,11 @@ fun ProfileScreen(
                                             text = {
                                                 Text(
                                                     when (lang) {
-                                                        "en" -> "English"
-                                                        "es" -> "Spanish"
-                                                        "it" -> "Italian"
-                                                        "de" -> "German"
-                                                        "fr" -> "French"
+                                                        "en" -> stringResource(com.freetime.app.R.string.prof_lang_english)
+                                                        "es" -> stringResource(com.freetime.app.R.string.prof_lang_spanish)
+                                                        "it" -> stringResource(com.freetime.app.R.string.prof_lang_italian)
+                                                        "de" -> stringResource(com.freetime.app.R.string.prof_lang_german)
+                                                        "fr" -> stringResource(com.freetime.app.R.string.prof_lang_french)
                                                         else -> lang.uppercase()
                                                     },
                                                     fontSize = 9.sp
@@ -1062,7 +1063,7 @@ fun ProfileScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                "Theme",
+                                stringResource(com.freetime.app.R.string.prof_theme),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CyberpunkTheme.GhostGray,
                                 fontSize = 10.sp
@@ -1094,7 +1095,7 @@ fun ProfileScreen(
                                 ) {
                                     listOf("dark", "light", "cyberpunk").forEach { theme ->
                                         DropdownMenuItem(
-                                            text = { Text(theme.uppercase(), fontSize = 9.sp) },
+                                            text = { Text(when (theme) { "dark" -> stringResource(com.freetime.app.R.string.prof_theme_dark); "light" -> stringResource(com.freetime.app.R.string.prof_theme_light); "cyberpunk" -> stringResource(com.freetime.app.R.string.prof_theme_cyberpunk); else -> theme.uppercase() }, fontSize = 9.sp) },
                                             onClick = {
                                                 scope.launch {
                                                     saveThemePreference(theme)
@@ -1175,9 +1176,9 @@ fun ProfileScreen(
                     border = androidx.compose.foundation.BorderStroke(1.dp, CyberpunkTheme.GhostGray),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Icon(Icons.Filled.Security, contentDescription = "Security", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Security, contentDescription = stringResource(com.freetime.app.R.string.prof_security), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("SECURITY_SETTINGS", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(com.freetime.app.R.string.prof_security_settings), style = MaterialTheme.typography.labelMedium)
                 }
 
                 Button(
@@ -1202,9 +1203,9 @@ fun ProfileScreen(
                     ),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout", modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = stringResource(com.freetime.app.R.string.prof_logout), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("LOGOUT", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(com.freetime.app.R.string.prof_logout_upper), style = MaterialTheme.typography.labelMedium)
                 }
             }
 
@@ -1214,7 +1215,7 @@ fun ProfileScreen(
         cropImageUri?.let { uri ->
             AvatarCropDialog(
                 imageUri = uri,
-                title = "Position profile photo",
+                title = stringResource(com.freetime.app.R.string.prof_position_profile_photo),
                 onDismiss = { cropImageUri = null },
                 onCropped = { croppedUri ->
                     pendingImageUri = croppedUri
@@ -1241,7 +1242,7 @@ fun ProfileScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            "[AVATAR_OPTIONS]",
+                            stringResource(com.freetime.app.R.string.prof_avatar_options),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 letterSpacing = 1.sp,
                                 fontWeight = FontWeight.Bold
@@ -1263,7 +1264,7 @@ fun ProfileScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "Choose from Gallery",
+                                stringResource(com.freetime.app.R.string.prof_choose_gallery),
                                 color = Color.White,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -1289,7 +1290,7 @@ fun ProfileScreen(
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Text(
-                                    "Remove Photo",
+                                    stringResource(com.freetime.app.R.string.prof_remove_photo),
                                     color = Color(0xFFFF4444),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
@@ -1311,7 +1312,7 @@ fun ProfileScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "Cancel",
+                                stringResource(com.freetime.app.R.string.prof_cancel),
                                 color = CyberpunkTheme.GhostGray,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -1340,7 +1341,7 @@ fun ProfileScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            "[BANNER_OPTIONS]",
+                            stringResource(com.freetime.app.R.string.prof_banner_options),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 letterSpacing = 1.sp,
                                 fontWeight = FontWeight.Bold
@@ -1362,7 +1363,7 @@ fun ProfileScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "Choose from Gallery",
+                                stringResource(com.freetime.app.R.string.prof_choose_gallery),
                                 color = Color.White,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -1388,7 +1389,7 @@ fun ProfileScreen(
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Text(
-                                    "Delete Banner",
+                                    stringResource(com.freetime.app.R.string.prof_delete_banner),
                                     color = Color(0xFFFF4757),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
@@ -1411,7 +1412,7 @@ fun ProfileScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "Cancel",
+                                stringResource(com.freetime.app.R.string.prof_cancel),
                                 color = CyberpunkTheme.GhostGray,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -1427,14 +1428,14 @@ fun ProfileScreen(
                 onDismissRequest = { showRemoveConfirm = false },
                 title = {
                     Text(
-                        "> REMOVE_PHOTO <",
+                        stringResource(com.freetime.app.R.string.prof_remove_photo_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = Color(0xFFFF4444)
                     )
                 },
                 text = {
                     Text(
-                        "Your profile photo will be removed and all other users will see your initial instead.",
+                        stringResource(com.freetime.app.R.string.prof_remove_photo_message),
                         color = CyberpunkTheme.GhostGray
                     )
                 },
@@ -1453,13 +1454,13 @@ fun ProfileScreen(
                                             updateError = ""
                                         },
                                         onFailure = { err ->
-                                            updateError = "Failed to remove photo: ${err.message}"
+                                            updateError = context.getString(com.freetime.app.R.string.prof_photo_remove_failed, err.message ?: "")
                                         }
                                     )
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    updateError = "Error: ${e.message}"
+                                    updateError = context.getString(com.freetime.app.R.string.prof_error_format, e.message ?: "")
                                 } finally {
                                     isUploadingImage = false
                                 }
@@ -1467,7 +1468,7 @@ fun ProfileScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF4444))
                     ) {
-                        Text("REMOVE", color = Color.White)
+                        Text(stringResource(com.freetime.app.R.string.prof_remove_upper), color = Color.White)
                     }
                 },
                 dismissButton = {
@@ -1475,7 +1476,7 @@ fun ProfileScreen(
                         onClick = { showRemoveConfirm = false },
                         border = androidx.compose.foundation.BorderStroke(1.dp, CyberpunkTheme.GhostGray)
                     ) {
-                        Text("CANCEL", color = CyberpunkTheme.GhostGray)
+                        Text(stringResource(com.freetime.app.R.string.prof_cancel_upper), color = CyberpunkTheme.GhostGray)
                     }
                 },
                 containerColor = CyberpunkTheme.DarkGray,
@@ -1488,14 +1489,14 @@ fun ProfileScreen(
                 onDismissRequest = { showBannerDeleteConfirm = false },
                 title = {
                     Text(
-                        "> DELETE_BANNER <",
+                        stringResource(com.freetime.app.R.string.prof_delete_banner_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = Color(0xFFFF4757)
                     )
                 },
                 text = {
                     Text(
-                        "Are you sure you want to remove your banner? This action cannot be undone.",
+                        stringResource(com.freetime.app.R.string.prof_delete_banner_message),
                         color = CyberpunkTheme.GhostGray
                     )
                 },
@@ -1514,13 +1515,13 @@ fun ProfileScreen(
                                             updateError = ""
                                         },
                                         onFailure = { err ->
-                                            updateError = "Failed to delete banner: ${err.message}"
+                                            updateError = context.getString(com.freetime.app.R.string.prof_banner_delete_failed, err.message ?: "")
                                         }
                                     )
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    updateError = "Error: ${e.message}"
+                                    updateError = context.getString(com.freetime.app.R.string.prof_error_format, e.message ?: "")
                                 } finally {
                                     isUploadingImage = false
                                 }
@@ -1528,7 +1529,7 @@ fun ProfileScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF4757))
                     ) {
-                        Text("DELETE", color = Color.White)
+                        Text(stringResource(com.freetime.app.R.string.prof_delete_upper), color = Color.White)
                     }
                 },
                 dismissButton = {
@@ -1536,7 +1537,7 @@ fun ProfileScreen(
                         onClick = { showBannerDeleteConfirm = false },
                         border = androidx.compose.foundation.BorderStroke(1.dp, CyberpunkTheme.GhostGray)
                     ) {
-                        Text("CANCEL", color = CyberpunkTheme.GhostGray)
+                        Text(stringResource(com.freetime.app.R.string.prof_cancel_upper), color = CyberpunkTheme.GhostGray)
                     }
                 },
                 containerColor = CyberpunkTheme.DarkGray,
@@ -1561,7 +1562,7 @@ fun ProfileScreen(
                             if (usernameChanged) {
                                 val usernameResult = apiService.updateUsername(newUsername)
                                 if (usernameResult.isFailure) {
-                                    updateError = usernameResult.exceptionOrNull()?.message ?: "Username update failed"
+                                    updateError = usernameResult.exceptionOrNull()?.message ?: context.getString(com.freetime.app.R.string.prof_username_update_failed)
                                     isSaving = false
                                     return@launch
                                 }
@@ -1582,13 +1583,13 @@ fun ProfileScreen(
                                 isSaving = false
                                 isEditingProfile = false
                             } else {
-                                val errorMsg = result.exceptionOrNull()?.message ?: "Failed to update profile"
+                                val errorMsg = result.exceptionOrNull()?.message ?: context.getString(com.freetime.app.R.string.prof_profile_update_failed)
                                 updateError = errorMsg
                                 android.util.Log.e("PROFILE_EDIT", "Profile update failed: $errorMsg")
                                 isSaving = false
                             }
                         } catch (e: Exception) {
-                            updateError = "Error: ${e.message}"
+                            updateError = context.getString(com.freetime.app.R.string.prof_error_format, e.message ?: "")
                             android.util.Log.e("PROFILE_EDIT", "Exception during profile update: ${e.message}", e)
                             isSaving = false
                         }
@@ -1678,7 +1679,7 @@ fun EditProfileDialogCyberpunk(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    "> EDIT_PROFILE <",
+                    stringResource(com.freetime.app.R.string.prof_edit_profile_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = CyberpunkTheme.PrimaryPurple
                 )
@@ -1686,7 +1687,7 @@ fun EditProfileDialogCyberpunk(
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("[USER_NAME]", color = CyberpunkTheme.GhostGray) },
+                    label = { Text(stringResource(com.freetime.app.R.string.prof_user_name_label), color = CyberpunkTheme.GhostGray) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = CyberpunkTheme.PrimaryPurple),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1705,7 +1706,7 @@ fun EditProfileDialogCyberpunk(
                     OutlinedTextField(
                         value = status,
                         onValueChange = {},
-                        label = { Text("[STATUS]", color = CyberpunkTheme.GhostGray) },
+                        label = { Text(stringResource(com.freetime.app.R.string.prof_status_label), color = CyberpunkTheme.GhostGray) },
                         readOnly = true,
                         modifier = Modifier
                             .menuAnchor()
@@ -1721,7 +1722,7 @@ fun EditProfileDialogCyberpunk(
                     ExposedDropdownMenu(expanded = expandedStatus, onDismissRequest = { expandedStatus = false }) {
                         listOf("Online", "Available", "Away", "Do Not Disturb", "Invisible").forEach { option ->
                             DropdownMenuItem(
-                                text = { Text(option, color = CyberpunkTheme.PrimaryPurple) },
+                                text = { Text(when (option) { "Online" -> stringResource(com.freetime.app.R.string.prof_status_opt_online); "Available" -> stringResource(com.freetime.app.R.string.prof_status_opt_available); "Away" -> stringResource(com.freetime.app.R.string.prof_status_opt_away); "Do Not Disturb" -> stringResource(com.freetime.app.R.string.prof_status_opt_dnd); "Invisible" -> stringResource(com.freetime.app.R.string.prof_status_opt_invisible); else -> option }, color = CyberpunkTheme.PrimaryPurple) },
                                 onClick = {
                                     status = option
                                     expandedStatus = false
@@ -1734,7 +1735,7 @@ fun EditProfileDialogCyberpunk(
                 OutlinedTextField(
                     value = bio,
                     onValueChange = { bio = it },
-                    label = { Text("[BIO]", color = CyberpunkTheme.GhostGray) },
+                    label = { Text(stringResource(com.freetime.app.R.string.prof_bio_label), color = CyberpunkTheme.GhostGray) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 80.dp),
@@ -1748,7 +1749,7 @@ fun EditProfileDialogCyberpunk(
                 )
 
                 Text(
-                    "[INTERESTS]",
+                    stringResource(com.freetime.app.R.string.prof_interests_label),
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberpunkTheme.PrimaryPurple
                 )
@@ -1756,7 +1757,7 @@ fun EditProfileDialogCyberpunk(
                 OutlinedTextField(
                     value = interestInput,
                     onValueChange = { interestInput = it },
-                    label = { Text("Add interest...", color = CyberpunkTheme.GhostGray) },
+                    label = { Text(stringResource(com.freetime.app.R.string.prof_add_interest), color = CyberpunkTheme.GhostGray) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodySmall.copy(color = CyberpunkTheme.PrimaryPurple),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1818,7 +1819,7 @@ fun EditProfileDialogCyberpunk(
                                     ) {
                                         Icon(
                                             Icons.Filled.Close,
-                                            contentDescription = "Remove",
+                                            contentDescription = stringResource(com.freetime.app.R.string.prof_remove),
                                             modifier = Modifier.size(12.dp),
                                             tint = CyberpunkTheme.PrimaryMagenta
                                         )
@@ -1842,7 +1843,7 @@ fun EditProfileDialogCyberpunk(
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("CANCEL", color = CyberpunkTheme.PrimaryPurple)
+                        Text(stringResource(com.freetime.app.R.string.prof_cancel_upper), color = CyberpunkTheme.PrimaryPurple)
                     }
 
                     Button(
@@ -1861,7 +1862,7 @@ fun EditProfileDialogCyberpunk(
                         if (isSaving) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = CyberpunkTheme.CyberBlack)
                         } else {
-                            Text("SAVE", color = CyberpunkTheme.CyberBlack)
+                            Text(stringResource(com.freetime.app.R.string.prof_save_upper), color = CyberpunkTheme.CyberBlack)
                         }
                     }
                 }

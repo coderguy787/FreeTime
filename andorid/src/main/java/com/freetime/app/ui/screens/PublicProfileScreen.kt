@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -246,14 +247,14 @@ fun PublicProfileScreen(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         Icons.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(com.freetime.app.R.string.home_back),
                         tint = CyberpunkTheme.White,
                         modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Text(
-                    "Profile",
+                    stringResource(com.freetime.app.R.string.home_profile_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = CyberpunkTheme.White,
                     fontWeight = FontWeight.Bold
@@ -295,7 +296,7 @@ fun PublicProfileScreen(
                                     .data(resolvedBannerUrl)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "Profile Banner",
+                                contentDescription = stringResource(com.freetime.app.R.string.home_profile_banner),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -340,7 +341,7 @@ fun PublicProfileScreen(
                                     .data(resolvedAvatarUrl)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "User Avatar",
+                                contentDescription = stringResource(com.freetime.app.R.string.home_user_avatar),
                                 modifier = Modifier
                                     .size(96.dp)
                                     .clip(CircleShape)
@@ -389,6 +390,8 @@ fun PublicProfileScreen(
                         }
                     }
 
+                    val userFallback = stringResource(com.freetime.app.R.string.home_user)
+                    val unknownFallback = stringResource(com.freetime.app.R.string.home_unknown)
                     Column(
                         modifier = Modifier.offset(y = (-36).dp)
                     ) {
@@ -398,7 +401,7 @@ fun PublicProfileScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                displayName.ifEmpty { "User" },
+                                displayName.ifEmpty { userFallback },
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = getProfileNameColor(tags, role),
@@ -424,7 +427,7 @@ fun PublicProfileScreen(
                         }
 
                         Text(
-                            "@${username.ifEmpty { "unknown" }}",
+                            "@${username.ifEmpty { unknownFallback }}",
                             fontSize = 14.sp,
                             color = CyberpunkTheme.LightGray,
                             maxLines = 1,
@@ -471,7 +474,7 @@ fun PublicProfileScreen(
                     if (bio.isNotEmpty()) {
                         Column {
                             Text(
-                                "ABOUT ME",
+                                stringResource(com.freetime.app.R.string.home_about_me),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = CyberpunkTheme.LightGray,
@@ -497,7 +500,7 @@ fun PublicProfileScreen(
                     if (badges.isNotEmpty()) {
                         Column {
                             Text(
-                                "BADGES",
+                                stringResource(com.freetime.app.R.string.home_badges),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = CyberpunkTheme.LightGray,
@@ -530,7 +533,7 @@ fun PublicProfileScreen(
                                     ) {
                                         Icon(Icons.Filled.PersonRemove, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Remove Friend", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(com.freetime.app.R.string.home_remove_friend), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -546,7 +549,7 @@ fun PublicProfileScreen(
                                 ) {
                                     Icon(Icons.Filled.Check, contentDescription = null)
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Request Sent", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(com.freetime.app.R.string.home_request_sent), fontWeight = FontWeight.Bold)
                                 }
                             }
                             else -> {
@@ -560,7 +563,7 @@ fun PublicProfileScreen(
                                 ) {
                                     Icon(Icons.Filled.PersonAdd, contentDescription = null)
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Send Friend Request", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(com.freetime.app.R.string.home_send_friend_request), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -574,16 +577,16 @@ fun PublicProfileScreen(
         if (showRemoveDialog) {
             AlertDialog(
                 onDismissRequest = { showRemoveDialog = false },
-                title = { Text("Remove Friend") },
-                text = { Text("Are you sure you want to remove $displayName as a friend? Your chat history will also be deleted.") },
+                title = { Text(stringResource(com.freetime.app.R.string.home_remove_friend)) },
+                text = { Text(stringResource(com.freetime.app.R.string.home_remove_friend_confirm_format, displayName)) },
                 dismissButton = {
                     TextButton(onClick = { showRemoveDialog = false }, enabled = !isProcessingAction) {
-                        Text("Cancel")
+                        Text(stringResource(com.freetime.app.R.string.home_cancel))
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = removeFriend, enabled = !isProcessingAction) {
-                        Text("Remove", color = Color(0xFFFF6B6B))
+                        Text(stringResource(com.freetime.app.R.string.home_remove), color = Color(0xFFFF6B6B))
                     }
                 }
             )

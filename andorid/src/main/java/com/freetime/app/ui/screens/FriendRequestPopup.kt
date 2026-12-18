@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -183,7 +184,7 @@ private fun FriendRequestPopupCard(
                                 color = CyberpunkTheme.Black
                             )
                         } else {
-                            Icon(Icons.Default.Check, "Accept", modifier = Modifier.size(14.dp), tint = CyberpunkTheme.Black)
+                            Icon(Icons.Default.Check, stringResource(com.freetime.app.R.string.home_accept), modifier = Modifier.size(14.dp), tint = CyberpunkTheme.Black)
                         }
                     }
 
@@ -208,14 +209,14 @@ private fun FriendRequestPopupCard(
                                 color = CyberpunkTheme.White
                             )
                         } else {
-                            Icon(Icons.Default.Close, "Decline", modifier = Modifier.size(14.dp), tint = CyberpunkTheme.White)
+                            Icon(Icons.Default.Close, stringResource(com.freetime.app.R.string.home_decline), modifier = Modifier.size(14.dp), tint = CyberpunkTheme.White)
                         }
                     }
                 }
             }
 
             Text(
-                "Tap to view all requests",
+                stringResource(com.freetime.app.R.string.home_tap_to_view_all_requests),
                 color = CyberpunkTheme.PrimaryPurple.copy(alpha = 0.7f),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Medium,

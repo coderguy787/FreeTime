@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -155,7 +156,7 @@ fun ModernLoginScreen(
                         painter = painterResource(
                             id = R.drawable.freetime_logo
                         ),
-                        contentDescription = "FreeTime Logo",
+                        contentDescription = stringResource(com.freetime.app.R.string.auth_freetime_logo_cd),
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(20.dp)),
@@ -170,7 +171,7 @@ fun ModernLoginScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "FreeTime",
+                    text = stringResource(com.freetime.app.R.string.auth_app_name),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = CyberpunkTheme.PrimaryPurple,
@@ -179,7 +180,7 @@ fun ModernLoginScreen(
                 )
 
                 Text(
-                    text = if (isLoginMode) "Welcome Back!" else "Join Us!",
+                    text = if (isLoginMode) stringResource(com.freetime.app.R.string.auth_welcome_back) else stringResource(com.freetime.app.R.string.auth_join_us),
                     style = MaterialTheme.typography.titleMedium,
                     color = CyberpunkTheme.White,
                     fontSize = 18.sp
@@ -187,9 +188,9 @@ fun ModernLoginScreen(
 
                 Text(
                     text = if (isLoginMode)
-                        "Connect with friends instantly"
+                        stringResource(com.freetime.app.R.string.auth_login_subtitle)
                     else
-                        "Start messaging securely now",
+                        stringResource(com.freetime.app.R.string.auth_signup_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = CyberpunkTheme.LightGray,
                     fontSize = 14.sp
@@ -229,13 +230,13 @@ fun ModernLoginScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    "30-Day Auto-Login Enabled",
+                                    stringResource(com.freetime.app.R.string.auth_auto_login_enabled),
                                     color = CyberpunkTheme.CyberCyan,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    "You'll stay logged in for 30 days. Close and reopen the app—no password needed!",
+                                    stringResource(com.freetime.app.R.string.auth_auto_login_desc),
                                     color = CyberpunkTheme.LightGray,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp
@@ -355,15 +356,15 @@ fun ModernLoginScreen(
             ) {
                 Text(
                     text = if (isLoginMode)
-                        "Don't have an account? "
+                        stringResource(com.freetime.app.R.string.auth_dont_have_account)
                     else
-                        "Already have an account? ",
+                        stringResource(com.freetime.app.R.string.auth_already_have_account),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 14.sp
                 )
 
                 Text(
-                    text = if (isLoginMode) "Sign Up" else "Log In",
+                    text = if (isLoginMode) stringResource(com.freetime.app.R.string.auth_sign_up) else stringResource(com.freetime.app.R.string.auth_log_in_link),
                     color = CyberpunkTheme.PrimaryPurple,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -414,7 +415,7 @@ fun ModernLoginCard(
 
         if (cooldownSeconds > 0) {
             Text(
-                text = "Login paused - try again in ${cooldownSeconds}s",
+                text = stringResource(com.freetime.app.R.string.auth_login_paused_format, cooldownSeconds),
                 color = CyberpunkTheme.CyberCyan,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
@@ -424,8 +425,8 @@ fun ModernLoginCard(
         ModernTextInput(
             value = username,
             onValueChange = { username = it },
-            label = "Username",
-            placeholder = "Enter your username",
+            label = stringResource(com.freetime.app.R.string.auth_username),
+            placeholder = stringResource(com.freetime.app.R.string.auth_enter_username),
             icon = Icons.Default.Person,
             enabled = !isLoading && cooldownSeconds <= 0
         )
@@ -433,8 +434,8 @@ fun ModernLoginCard(
         ModernTextInput(
             value = password,
             onValueChange = { password = it },
-            label = "Password",
-            placeholder = "Enter your password",
+            label = stringResource(com.freetime.app.R.string.auth_password),
+            placeholder = stringResource(com.freetime.app.R.string.auth_enter_password),
             icon = Icons.Default.Lock,
             isPassword = true,
             showPassword = showPassword,
@@ -447,7 +448,7 @@ fun ModernLoginCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Forgot password?",
+                text = stringResource(com.freetime.app.R.string.auth_forgot_password),
                 color = Color(0xFFFF69B4),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -456,7 +457,7 @@ fun ModernLoginCard(
             )
 
             Text(
-                text = "Forgot username?",
+                text = stringResource(com.freetime.app.R.string.auth_forgot_username),
                 color = Color(0xFFFF69B4),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -466,7 +467,7 @@ fun ModernLoginCard(
         }
 
         ModernActionButton(
-            text = "LOG IN",
+            text = stringResource(com.freetime.app.R.string.auth_log_in_button),
             isLoading = isLoading,
             enabled = cooldownSeconds <= 0,
             onClick = { onLoginClick(username, password, true, true) },
@@ -512,8 +513,8 @@ fun ModernSignUpCard(
         ModernTextInput(
             value = username,
             onValueChange = { username = it },
-            label = "Username",
-            placeholder = "Choose a username",
+            label = stringResource(com.freetime.app.R.string.auth_username),
+            placeholder = stringResource(com.freetime.app.R.string.auth_choose_username),
             icon = Icons.Default.Person,
             enabled = !isLoading
         )
@@ -521,8 +522,8 @@ fun ModernSignUpCard(
         ModernTextInput(
             value = email,
             onValueChange = { email = it },
-            label = "Email",
-            placeholder = "your.email@example.com",
+            label = stringResource(com.freetime.app.R.string.auth_email),
+            placeholder = stringResource(com.freetime.app.R.string.auth_email_example_placeholder),
             icon = Icons.Default.Email,
             enabled = !isLoading
         )
@@ -530,8 +531,8 @@ fun ModernSignUpCard(
         ModernTextInput(
             value = displayName,
             onValueChange = { displayName = it },
-            label = "Display Name",
-            placeholder = "How should we call you?",
+            label = stringResource(com.freetime.app.R.string.auth_display_name),
+            placeholder = stringResource(com.freetime.app.R.string.auth_display_name_hint),
             icon = Icons.Default.Person,
             enabled = !isLoading
         )
@@ -539,8 +540,8 @@ fun ModernSignUpCard(
         ModernTextInput(
             value = password,
             onValueChange = { password = it },
-            label = "Password",
-            placeholder = "Create a strong password",
+            label = stringResource(com.freetime.app.R.string.auth_password),
+            placeholder = stringResource(com.freetime.app.R.string.auth_create_strong_password),
             icon = Icons.Default.Lock,
             isPassword = true,
             showPassword = showPassword,
@@ -551,8 +552,8 @@ fun ModernSignUpCard(
         ModernTextInput(
             value = confirmPassword,
             onValueChange = { confirmPassword = it },
-            label = "Confirm Password",
-            placeholder = "Re-enter your password",
+            label = stringResource(com.freetime.app.R.string.auth_confirm_password),
+            placeholder = stringResource(com.freetime.app.R.string.auth_reenter_password),
             icon = Icons.Default.Lock,
             isPassword = true,
             showPassword = showPassword,
@@ -580,24 +581,24 @@ fun ModernSignUpCard(
         }
 
         ModernActionButton(
-            text = "CREATE ACCOUNT",
+            text = stringResource(com.freetime.app.R.string.auth_create_account),
             isLoading = isLoading,
             onClick = {
                 val validationError = when {
-                    username.isBlank() -> "Username is required"
-                    username.length < 3 -> "Username must be at least 3 characters"
-                    !username.matches(Regex("^[a-zA-Z0-9_]+$")) -> "Username: letters, numbers, underscores only"
-                    email.isBlank() -> "Email is required"
-                    !email.contains("@") || !email.contains(".") -> "Invalid email format"
-                    displayName.isBlank() -> "Display name is required"
-                    password.isBlank() -> "Password is required"
-                    password.length < 8 -> "Password must be at least 8 characters"
-                    !password.contains(Regex("[A-Za-z]")) -> "Password needs letters (a-z, A-Z)"
-                    !password.contains(Regex("[0-9]")) -> "Password needs numbers (0-9)"
-                    !password.contains(Regex("[@\$%^&*!]")) -> "Password needs special chars (@\$%^&*!)"
-                    confirmPassword.isBlank() -> "Please confirm your password"
-                    password != confirmPassword -> "Passwords don't match"
-                    !acceptedTerms -> "You must accept the terms to continue"
+                    username.isBlank() -> context.getString(com.freetime.app.R.string.auth_username_required)
+                    username.length < 3 -> context.getString(com.freetime.app.R.string.auth_username_min3)
+                    !username.matches(Regex("^[a-zA-Z0-9_]+$")) -> context.getString(com.freetime.app.R.string.auth_username_chars_only)
+                    email.isBlank() -> context.getString(com.freetime.app.R.string.auth_email_required)
+                    !email.contains("@") || !email.contains(".") -> context.getString(com.freetime.app.R.string.auth_invalid_email)
+                    displayName.isBlank() -> context.getString(com.freetime.app.R.string.auth_display_name_required)
+                    password.isBlank() -> context.getString(com.freetime.app.R.string.auth_password_required)
+                    password.length < 8 -> context.getString(com.freetime.app.R.string.auth_password_min8)
+                    !password.contains(Regex("[A-Za-z]")) -> context.getString(com.freetime.app.R.string.auth_password_needs_letters)
+                    !password.contains(Regex("[0-9]")) -> context.getString(com.freetime.app.R.string.auth_password_needs_numbers)
+                    !password.contains(Regex("[@\$%^&*!]")) -> context.getString(com.freetime.app.R.string.auth_password_needs_special)
+                    confirmPassword.isBlank() -> context.getString(com.freetime.app.R.string.auth_please_confirm_password)
+                    password != confirmPassword -> context.getString(com.freetime.app.R.string.auth_passwords_dont_match)
+                    !acceptedTerms -> context.getString(com.freetime.app.R.string.auth_must_accept_terms)
                     else -> null
                 }
                 if (validationError != null) {
@@ -719,7 +720,7 @@ fun ModernActionButton(
                     strokeWidth = 2.dp
                 )
                 Text(
-                    "LOADING...",
+                    stringResource(com.freetime.app.R.string.auth_loading),
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
                     fontSize = 15.sp
@@ -781,9 +782,9 @@ fun ClickableTermsText(context: Context) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("I agree to ", color = CyberpunkTheme.LightGray, fontSize = 13.sp)
+        Text(stringResource(com.freetime.app.R.string.auth_i_agree_to), color = CyberpunkTheme.LightGray, fontSize = 13.sp)
         Text(
-            text = "Terms & Privacy",
+            text = stringResource(com.freetime.app.R.string.auth_terms_and_privacy),
             color = Color(0xFFFF69B4),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -818,7 +819,7 @@ suspend fun performLogin(
         if (!hasInternet) {
             android.util.Log.e("FREETIME_LOGIN", "No internet connectivity detected")
             setLoading(false)
-            onError("No internet connection.\n\nCheck your Wi-Fi or mobile data and try again.")
+            onError(context.getString(com.freetime.app.R.string.auth_no_internet))
             return
         }
         android.util.Log.d("FREETIME_LOGIN", "Network connectivity confirmed")
@@ -856,32 +857,32 @@ suspend fun performLogin(
         } catch (e: java.net.UnknownHostException) {
             android.util.Log.e("FREETIME_LOGIN", "DNS Resolution Failed: Cannot find server at $serverUrl")
             setLoading(false)
-            onError("Cannot reach server - DNS resolution failed.\n\nCheck that:\n- Server address is correct\n- You have internet connection")
+            onError(context.getString(com.freetime.app.R.string.auth_cannot_reach_server_dns))
             return
         } catch (e: java.net.ConnectException) {
             android.util.Log.e("FREETIME_LOGIN", "Connection Refused: Server not responding at $serverUrl")
             setLoading(false)
-            onError("Server is not responding.\n\nCheck that:\n- Server is running\n- Port is correct\n- Firewall allows connections")
+            onError(context.getString(com.freetime.app.R.string.auth_server_not_responding))
             return
         } catch (e: java.net.SocketTimeoutException) {
             android.util.Log.e("FREETIME_LOGIN", "Connection Timeout: Server took too long to respond")
             setLoading(false)
-            onError("Server took too long to respond.\n\nThe server may be:\n- Overloaded\n- Offline\n- Very slow network")
+            onError(context.getString(com.freetime.app.R.string.auth_server_timeout))
             return
         } catch (e: javax.net.ssl.SSLException) {
             android.util.Log.e("FREETIME_LOGIN", "SSL Error: ${e.message}")
             setLoading(false)
-            onError("SSL Certificate Error.\n\nThis is usually a server configuration issue.")
+            onError(context.getString(com.freetime.app.R.string.auth_ssl_error))
             return
         } catch (e: java.io.IOException) {
             android.util.Log.e("FREETIME_LOGIN", "Network Error: ${e.message}")
             setLoading(false)
-            onError("Network error: ${e.message ?: "Connection failed"}")
+            onError(context.getString(com.freetime.app.R.string.auth_network_error_format, e.message ?: context.getString(com.freetime.app.R.string.auth_connection_failed)))
             return
         } catch (e: Exception) {
             android.util.Log.e("FREETIME_LOGIN", "Unexpected error: ${e.javaClass.simpleName}: ${e.message}")
             setLoading(false)
-            onError("Unexpected error: ${e.message ?: "Unknown error"}")
+            onError(context.getString(com.freetime.app.R.string.auth_unexpected_error_format, e.message ?: context.getString(com.freetime.app.R.string.auth_unknown_error)))
             return
         }
 
@@ -900,13 +901,13 @@ suspend fun performLogin(
                     onRateLimited(retryAfter)
                 }
                 when {
-                    errorCode == "CONCURRENT_LOGIN" || rawError == "CONCURRENT_LOGIN" -> "account already in use"
+                    errorCode == "CONCURRENT_LOGIN" || rawError == "CONCURRENT_LOGIN" -> context.getString(com.freetime.app.R.string.auth_account_already_in_use)
                     rawError.isNotBlank() -> rawError
                     fallbackMessage.isNotBlank() -> fallbackMessage
-                    else -> "Login failed. Please check your credentials."
+                    else -> context.getString(com.freetime.app.R.string.auth_login_failed_check_credentials)
                 }
             } catch (e: Exception) {
-                "Login failed. Please check your credentials."
+                context.getString(com.freetime.app.R.string.auth_login_failed_check_credentials)
             }
 
             onError(errorMsg)
@@ -915,7 +916,7 @@ suspend fun performLogin(
 
         val loginResponse = response.body() ?: run {
             setLoading(false)
-            onError("Invalid server response")
+            onError(context.getString(com.freetime.app.R.string.auth_invalid_server_response))
             return
         }
 
@@ -931,7 +932,7 @@ suspend fun performLogin(
 
         val token = loginResponse.token ?: run {
             setLoading(false)
-            onError("No token received from server")
+            onError(context.getString(com.freetime.app.R.string.auth_no_token_received))
             return
         }
 
@@ -964,6 +965,6 @@ suspend fun performLogin(
     } catch (e: Exception) {
         android.util.Log.e("FREETIME_LOGIN", "Login exception: ${e.message}", e)
         setLoading(false)
-        onError("Login error: ${e.message ?: "Unknown error"}")
+        onError(context.getString(com.freetime.app.R.string.auth_login_error_format, e.message ?: context.getString(com.freetime.app.R.string.auth_unknown_error)))
     }
 }

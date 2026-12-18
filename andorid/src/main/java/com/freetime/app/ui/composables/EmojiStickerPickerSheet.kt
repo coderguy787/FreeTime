@@ -43,12 +43,12 @@ import com.freetime.app.data.local.SavedStickerStore
 import com.freetime.app.data.local.SharedPreferencesHelper
 import com.freetime.app.data.network.Sticker
 import com.freetime.app.data.network.StickerPack
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.ui.components.CyberpunkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val PICKER_TABS = listOf("Emoji", "Stickers", "GIF")
 
 /** Saved favourites, minus anything hidden on this device. */
 private fun filteredSavedPack(context: android.content.Context): StickerPack {
@@ -80,7 +80,8 @@ fun EmojiStickerPickerSheet(
     val scope = rememberCoroutineScope()
     val prefs = remember { SharedPreferencesHelper(context) }
     val currentUserId = prefs.getUserId() ?: ""
-    val currentUsername = prefs.getUsername() ?: "You"
+    val youFallbackText = stringResource(com.freetime.app.R.string.chat_you)
+    val currentUsername = prefs.getUsername() ?: youFallbackText
 
     var selectedTab by remember { mutableIntStateOf(initialTab) }
     LaunchedEffect(initialTab) { selectedTab = initialTab }
@@ -127,7 +128,7 @@ fun EmojiStickerPickerSheet(
             }
         }.onFailure { error ->
             packsError = error.message?.takeIf { it.isNotBlank() }
-                ?: "Could not load sticker packs"
+                ?: context.getString(com.freetime.app.R.string.chat_could_not_load_sticker_packs)
         }
         isLoadingPacks = false
     }
@@ -155,6 +156,7 @@ fun EmojiStickerPickerSheet(
     }
 
     val query = searchQuery.trim()
+    val searchResultsLabel = stringResource(com.freetime.app.R.string.chat_search_results_for, query)
     val displayPacks = packs.filter { it.id != "__saved__" }
     val searchablePacks = displayPacks + listOfNotNull(savedPack)
 
@@ -209,16 +211,21 @@ fun EmojiStickerPickerSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Stickers & Emoji",
+                        text = stringResource(com.freetime.app.R.string.chat_stickers_and_emoji_title),
                         color = CyberpunkTheme.CyberCyan,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close picker", tint = CyberpunkTheme.GhostGray)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(com.freetime.app.R.string.chat_close_picker_cd), tint = CyberpunkTheme.GhostGray)
                     }
                 }
 
+                val pickerTabLabels = listOf(
+                    stringResource(com.freetime.app.R.string.chat_tab_emoji),
+                    stringResource(com.freetime.app.R.string.chat_tab_stickers),
+                    stringResource(com.freetime.app.R.string.chat_gif_label)
+                )
                 TabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = Color(0xFF0F0F1F),
@@ -232,7 +239,7 @@ fun EmojiStickerPickerSheet(
                         }
                     }
                 ) {
-                    PICKER_TABS.forEachIndexed { index, label ->
+                    pickerTabLabels.forEachIndexed { index, label ->
                         Tab(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
@@ -260,7 +267,7 @@ fun EmojiStickerPickerSheet(
                         textStyle = TextStyle(fontSize = 14.sp, color = Color.White),
                         placeholder = {
                             Text(
-                                if (selectedTab == 0) "Search emoji..." else "Search stickers...",
+                                if (selectedTab == 0) stringResource(com.freetime.app.R.string.chat_search_emoji_placeholder) else stringResource(com.freetime.app.R.string.chat_search_stickers_placeholder),
                                 color = CyberpunkTheme.GhostGray,
                                 fontSize = 14.sp
                             )
@@ -271,7 +278,7 @@ fun EmojiStickerPickerSheet(
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search", tint = CyberpunkTheme.GhostGray)
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(com.freetime.app.R.string.chat_clear_search), tint = CyberpunkTheme.GhostGray)
                                 }
                             }
                         },
@@ -322,7 +329,7 @@ fun EmojiStickerPickerSheet(
 
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = if (query.isNotEmpty()) "Results for \"$query\"" else selectedCategory,
+                            text = if (query.isNotEmpty()) searchResultsLabel else selectedCategory,
                             color = CyberpunkTheme.GhostGray,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -361,11 +368,11 @@ fun EmojiStickerPickerSheet(
                             horizontalArrangement = Arrangement.End
                         ) {
                             TextButton(onClick = { showManageSaved = true }) {
-                                Text("Manage saved", color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
+                                Text(stringResource(com.freetime.app.R.string.chat_manage_saved), color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
                             }
                             Spacer(Modifier.width(6.dp))
                             TextButton(onClick = { onOpenStickerMaker(null) }) {
-                                Text("Sticker editor", color = CyberpunkTheme.CyberCyan, fontSize = 13.sp)
+                                Text(stringResource(com.freetime.app.R.string.chat_sticker_editor), color = CyberpunkTheme.CyberCyan, fontSize = 13.sp)
                             }
                         }
 
@@ -374,7 +381,7 @@ fun EmojiStickerPickerSheet(
                         }
                         if (query.isEmpty() && favourites.isNotEmpty()) {
                             Text(
-                                text = "Favourites",
+                                text = stringResource(com.freetime.app.R.string.chat_favourites),
                                 color = CyberpunkTheme.CyberCyan,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -398,7 +405,7 @@ fun EmojiStickerPickerSheet(
 
                         if (displayPacks.isNotEmpty()) {
                             Text(
-                                text = "My packs",
+                                text = stringResource(com.freetime.app.R.string.chat_my_packs),
                                 color = CyberpunkTheme.CyberCyan,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -427,7 +434,7 @@ fun EmojiStickerPickerSheet(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     CircularProgressIndicator(color = CyberpunkTheme.CyberCyan)
                                     Spacer(Modifier.height(10.dp))
-                                    Text("Loading sticker packs...", color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
+                                    Text(stringResource(com.freetime.app.R.string.chat_loading_sticker_packs), color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
                                 }
                             }
                             displayPacks.all { it.stickers.isEmpty() } && favourites.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -437,7 +444,7 @@ fun EmojiStickerPickerSheet(
                                         fontSize = 36.sp
                                     )
                                     Spacer(Modifier.height(8.dp))
-                                    Text("No sticker packs yet", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(com.freetime.app.R.string.chat_no_sticker_packs_yet), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.height(4.dp))
                                     packsError?.let { error ->
                                         Text(error, color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
@@ -447,12 +454,12 @@ fun EmojiStickerPickerSheet(
                                         onClick = { onOpenStickerMaker(null) },
                                         colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.PrimaryPurple)
                                     ) {
-                                        Text("Open sticker editor", color = Color.White, fontSize = 13.sp)
+                                        Text(stringResource(com.freetime.app.R.string.chat_open_sticker_editor), color = Color.White, fontSize = 13.sp)
                                     }
                                 }
                             }
                             filteredStickers.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Text("No stickers match your search", color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
+                                Text(stringResource(com.freetime.app.R.string.chat_no_stickers_match_search), color = CyberpunkTheme.GhostGray, fontSize = 13.sp)
                             }
                             else -> LazyVerticalGrid(
                                 // Telegram-style: large, easy-to-tap tiles with
@@ -480,14 +487,14 @@ fun EmojiStickerPickerSheet(
                             modifier = Modifier.padding(32.dp)
                         ) {
                             Text(
-                                text = "GIFs",
+                                text = stringResource(com.freetime.app.R.string.chat_gifs_title),
                                 color = Color.White,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = "Browse trending GIFs and send them as media.",
+                                text = stringResource(com.freetime.app.R.string.chat_browse_trending_gifs),
                                 color = CyberpunkTheme.GhostGray,
                                 fontSize = 13.sp
                             )
@@ -499,7 +506,7 @@ fun EmojiStickerPickerSheet(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.PrimaryPurple)
                             ) {
-                                Text("Open GIF Picker", color = Color.White)
+                                Text(stringResource(com.freetime.app.R.string.chat_open_gif_picker), color = Color.White)
                             }
                         }
                     }
@@ -514,15 +521,15 @@ fun EmojiStickerPickerSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(onClick = onBackspace) {
-                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Delete last character", tint = CyberpunkTheme.GhostGray)
+                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = stringResource(com.freetime.app.R.string.chat_delete_last_char_cd), tint = CyberpunkTheme.GhostGray)
                     }
                     Text(
-                        text = "Tap to add to your message",
+                        text = stringResource(com.freetime.app.R.string.chat_tap_to_add_message),
                         color = CyberpunkTheme.GhostGray,
                         fontSize = 12.sp
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberpunkTheme.GhostGray)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(com.freetime.app.R.string.chat_close), tint = CyberpunkTheme.GhostGray)
                     }
                 }
             }
@@ -572,7 +579,7 @@ private fun StickerTile(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Delete sticker on this device",
+                        contentDescription = stringResource(com.freetime.app.R.string.chat_delete_sticker_device_cd),
                         tint = Color.White,
                         modifier = Modifier.size(14.dp)
                     )
@@ -598,6 +605,7 @@ private fun StickerPackCard(
     authToken: String,
     onClick: () -> Unit
 ) {
+    val packFallbackText = stringResource(com.freetime.app.R.string.chat_pack_fallback)
     Surface(
         onClick = onClick,
         color = if (isSelected) CyberpunkTheme.PrimaryPurple.copy(alpha = 0.3f) else Color(0xFF1A1A2E),
@@ -622,14 +630,14 @@ private fun StickerPackCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                text = pack.name.ifBlank { "Pack" },
+                text = pack.name.ifBlank { packFallbackText },
                 color = if (isSelected) Color.White else CyberpunkTheme.GhostGray,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${pack.stickers.size} sticker${if (pack.stickers.size == 1) "" else "s"}",
+                text = if (pack.stickers.size == 1) stringResource(com.freetime.app.R.string.chat_sticker_count_one, pack.stickers.size) else stringResource(com.freetime.app.R.string.chat_sticker_count_other, pack.stickers.size),
                 color = CyberpunkTheme.GhostGray,
                 fontSize = 10.sp
             )
@@ -654,11 +662,11 @@ private fun ManageSavedStickersDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Saved stickers", color = Color.White) },
+        title = { Text(stringResource(com.freetime.app.R.string.chat_saved_stickers_title), color = Color.White) },
         text = {
             if (saved.isEmpty()) {
                 Text(
-                    "No saved stickers yet. Tap a sticker in a chat and choose “Add to Favorites”.",
+                    stringResource(com.freetime.app.R.string.chat_no_saved_stickers_body),
                     color = CyberpunkTheme.GhostGray,
                     fontSize = 13.sp
                 )
@@ -698,7 +706,7 @@ private fun ManageSavedStickersDialog(
                                     onChanged()
                                 }
                             }) {
-                                Text("Remove", color = Color(0xFFFF6B6B), fontSize = 13.sp)
+                                Text(stringResource(com.freetime.app.R.string.chat_remove), color = Color(0xFFFF6B6B), fontSize = 13.sp)
                             }
                         }
                     }
@@ -707,7 +715,7 @@ private fun ManageSavedStickersDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Done", color = CyberpunkTheme.CyberCyan)
+                Text(stringResource(com.freetime.app.R.string.chat_done), color = CyberpunkTheme.CyberCyan)
             }
         },
         containerColor = Color(0xFF1A1A2E),

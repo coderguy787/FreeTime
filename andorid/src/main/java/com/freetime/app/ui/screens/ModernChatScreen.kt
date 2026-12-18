@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.TextStyle
@@ -270,6 +271,7 @@ fun ModernChatScreen(
     chatName: String = "",
     acceptCallOnOpen: Boolean = false,
     pendingCallId: String? = null,
+    targetMediaId: String = "",
     onNavigateBack: () -> Unit,
     onNavigateToHome: () -> Unit = {},
     onViewProfile: (userId: String) -> Unit = {},
@@ -281,7 +283,8 @@ fun ModernChatScreen(
     val prefs = SharedPreferencesHelper(context)
     val apiService = remember { FreeTimeApiService(context) }
     val currentUserId = prefs.getUserId() ?: ""
-    val currentUsername = prefs.getUsername() ?: "You"
+    val youFallbackText = stringResource(com.freetime.app.R.string.chat_you)
+    val currentUsername = prefs.getUsername() ?: youFallbackText
 
     val ui = remember(recipientId, chatName) {
         ChatScreenUiState(
@@ -364,7 +367,8 @@ fun ModernChatScreen(
                         callState = CallState.ACTIVE
                     }
                 }
-            }
+            },
+            audioRouter = callAudioRouter
         ).also { manager ->
             webRtcManager = manager
             val buffered = com.freetime.app.webrtc.CallSignaling.takeRemoteCandidates()
@@ -394,6 +398,7 @@ fun ModernChatScreen(
         isIncomingCall = false
         isMuted = false
         isSpeakerOn = false
+        com.freetime.app.webrtc.CallSignaling.clearActiveCall()
         com.freetime.app.webrtc.CallSignaling.reset()
     }
 
@@ -418,6 +423,7 @@ fun ModernChatScreen(
             android.util.Log.w("FREETIME_CALL", "Outgoing call already in progress - ignoring duplicate tap")
             return@initiateOutgoingCall
         }
+        callId = ""
         callState = CallState.INITIATING
         callDurationSeconds = 0
         callErrorMessage = null
@@ -462,7 +468,7 @@ fun ModernChatScreen(
                     if (callState != CallState.INITIATING) return@onFailure
                     android.util.Log.e("FREETIME_CALL", "Failed to initiate call: ${e.message}")
                     com.freetime.app.webrtc.CallSignaling.endOutgoing(recipientId)
-                    callErrorMessage = "Failed to initiate call: ${e.message}"
+                    callErrorMessage = context.getString(com.freetime.app.R.string.chat_failed_initiate_call, e.message)
                     callStateManager.updateState(CallState.FAILED)
                     callState = CallState.FAILED
                 }
@@ -471,12 +477,20 @@ fun ModernChatScreen(
 
     val performAccept: () -> Unit = {
         val acceptedCallId = callId
-        if (acceptedCallId.isNotEmpty()) {
-            com.freetime.app.webrtc.CallSignaling.endActiveCallExcept(acceptedCallId)
-        }
         if (acceptedCallId.isNotEmpty() &&
             com.freetime.app.webrtc.CallSignaling.beginAccept(acceptedCallId)
         ) {
+            com.freetime.app.webrtc.CallSignaling.clearWaitingIncomingCall(acceptedCallId)
+            val previousCallId = com.freetime.app.webrtc.CallSignaling.endActiveCallExcept(acceptedCallId)
+            if (previousCallId.isNotBlank()) {
+                try { webRtcManager?.close() } catch (_: Exception) {}
+                webRtcManager = null
+                try { callAudioRouter.cleanupCallAudio() } catch (_: Exception) {}
+            }
+            // Stop ringing as soon as the user accepts; keep foreground alive.
+            startCallForeground(false)
+            callStateManager.updateState(CallState.CONNECTING, acceptedCallId)
+            callState = CallState.CONNECTING
             scope.launch {
                 val answerSdp = try {
                     val rtc = ensureWebRtc()
@@ -514,7 +528,7 @@ fun ModernChatScreen(
                     .onFailure { e ->
                         android.util.Log.e("FREETIME_CALL", "Failed to accept call: ${e.message}")
                         com.freetime.app.webrtc.CallSignaling.endAccept()
-                        callErrorMessage = "Failed to accept call: ${e.message}"
+                        callErrorMessage = context.getString(com.freetime.app.R.string.chat_failed_accept_call, e.message)
                         callStateManager.updateState(CallState.FAILED, acceptedCallId)
                         callState = CallState.FAILED
                     }
@@ -528,7 +542,8 @@ fun ModernChatScreen(
         if (!com.freetime.app.webrtc.CallSignaling.beginTerminate(rejectedCallId)) return@rejectCurrentCall
         com.freetime.app.webrtc.CallSignaling.endOutgoing(recipientId)
         com.freetime.app.webrtc.CallSignaling.forgetIncoming(rejectedCallId)
-        if (callErrorMessage == null) callErrorMessage = "Call declined"
+        com.freetime.app.services.CallForegroundService.stop(context, rejectedCallId)
+        if (callErrorMessage == null) callErrorMessage = context.getString(com.freetime.app.R.string.chat_call_declined)
         callStateManager.updateState(CallState.ENDED, rejectedCallId)
         callState = CallState.ENDED
         if (rejectedCallId.isNotEmpty()) {
@@ -541,26 +556,37 @@ fun ModernChatScreen(
         }
     }
 
-    val hangUpCall: () -> Unit = hangUpCall@ {
-        val activeCallId = callId
-        com.freetime.app.webrtc.CallSignaling.clearWaitingIncomingCall(activeCallId)
-        if (!com.freetime.app.webrtc.CallSignaling.beginTerminate(activeCallId)) return@hangUpCall
-        com.freetime.app.webrtc.CallSignaling.endOutgoing(recipientId)
-        com.freetime.app.webrtc.CallSignaling.forgetIncoming(activeCallId)
-        if (callErrorMessage == null) callErrorMessage = "Call ended"
-        if (callState != CallState.FAILED) {
-            callStateManager.updateState(CallState.ENDED, activeCallId)
-        }
-        callState = CallState.ENDED
-        if (activeCallId.isNotEmpty()) {
-            scope.launch(Dispatchers.IO) {
-                endCall(context, activeCallId)
-                    .onFailure { e ->
-                        android.util.Log.e("FREETIME_CALL", "Failed to end call: ${e.message}")
-                    }
+    val endCallById: (String) -> Unit = endCallById@ { targetCallId ->
+        val endingId = targetCallId.ifBlank { callId }
+        if (endingId.isBlank()) return@endCallById
+        val isCurrentCall = endingId == callId
+        com.freetime.app.webrtc.CallSignaling.clearWaitingIncomingCall(endingId)
+        if (!com.freetime.app.webrtc.CallSignaling.beginTerminate(endingId)) return@endCallById
+        if (isCurrentCall) {
+            com.freetime.app.webrtc.CallSignaling.endOutgoing(recipientId)
+            com.freetime.app.webrtc.CallSignaling.forgetIncoming(endingId)
+            com.freetime.app.services.CallForegroundService.stop(context, endingId)
+            if (callErrorMessage == null) callErrorMessage = context.getString(com.freetime.app.R.string.chat_call_ended)
+            if (callState != CallState.FAILED) {
+                callStateManager.updateState(CallState.ENDED, endingId)
             }
+            callState = CallState.ENDED
+        } else {
+            com.freetime.app.webrtc.CallSignaling.forgetIncoming(endingId)
+            com.freetime.app.services.CallForegroundService.stop(context, endingId)
+        }
+        scope.launch(Dispatchers.IO) {
+            endCall(context, endingId)
+                .onFailure { e ->
+                    android.util.Log.e("FREETIME_CALL", "Failed to end call $endingId: ${e.message}")
+                }
+            try {
+                com.freetime.app.services.WebSocketManager.getInstance()
+                    .send("call:end", org.json.JSONObject().apply { put("callId", endingId) })
+            } catch (_: Exception) {}
         }
     }
+    val hangUpCall: () -> Unit = { endCallById(callId) }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -569,7 +595,7 @@ fun ModernChatScreen(
             pendingCallAfterPermission = false
             pendingAcceptAfterPermission = false
             android.util.Log.w("FREETIME_CALL", "Microphone permission denied")
-            callErrorMessage = "Microphone permission is required for calls"
+            callErrorMessage = context.getString(com.freetime.app.R.string.chat_microphone_permission_required)
             callStateManager.updateState(CallState.FAILED)
             callState = CallState.FAILED
         }
@@ -690,8 +716,52 @@ fun ModernChatScreen(
                 answerCurrentCall()
             } else {
                 android.util.Log.w("FREETIME_CALL", "No SDP offer available - call may have ended")
-                callErrorMessage = "Call no longer available"
+                callErrorMessage = context.getString(com.freetime.app.R.string.chat_call_no_longer_available)
                 callStateManager.updateState(CallState.ENDED, autoAcceptCallId)
+                callState = CallState.ENDED
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        com.freetime.app.webrtc.CallSignaling.autoAcceptCallId.collect { reqId ->
+            if (reqId.isBlank()) return@collect
+            val info = com.freetime.app.webrtc.CallSignaling.incomingInfo(reqId)
+            if (info == null || info.callerId != recipientId) return@collect
+            com.freetime.app.webrtc.CallSignaling.consumeAutoAccept(reqId)
+            if (callState == CallState.ACTIVE && callId == reqId) return@collect
+            android.util.Log.d("FREETIME_CALL", "Auto-accept requested via signal: $reqId")
+            callId = reqId
+            isIncomingCall = true
+            incomingCallType = info.callType.ifBlank { "voice" }
+            callErrorMessage = null
+            callState = CallState.RINGING
+            callStateManager.updateState(CallState.RINGING, reqId)
+            if (pendingIncomingSdpOffer.isEmpty()) pendingIncomingSdpOffer = info.offerSdp
+            if (pendingIncomingSdpOffer.isEmpty()) {
+                val stashed = com.freetime.app.webrtc.CallSignaling.takeIncomingOffer(reqId)
+                if (stashed.isNotEmpty()) pendingIncomingSdpOffer = stashed
+            }
+            var waitMs = 0
+            while (pendingIncomingSdpOffer.isEmpty() && waitMs < 5000) {
+                delay(500)
+                waitMs += 500
+            }
+            if (pendingIncomingSdpOffer.isEmpty()) {
+                withContext(Dispatchers.IO) { apiService.getCall(reqId) }
+                    .onSuccess { json ->
+                        val offerObject = json.optJSONObject("offer")
+                        val raw = when {
+                            offerObject != null -> offerObject.optString("sdp", "").ifEmpty { offerObject.toString() }
+                            else -> json.optString("offer", "")
+                        }
+                        val sdp = if (raw.startsWith("{")) try { JSONObject(raw).optString("sdp", raw) } catch (_: Exception) { raw } else raw
+                        if (sdp.isNotEmpty() && json.optString("status", "") == "ringing") pendingIncomingSdpOffer = sdp
+                    }
+            }
+            if (pendingIncomingSdpOffer.isNotEmpty()) answerCurrentCall() else {
+                callErrorMessage = context.getString(com.freetime.app.R.string.chat_call_no_longer_available)
+                callStateManager.updateState(CallState.ENDED, reqId)
                 callState = CallState.ENDED
             }
         }
@@ -701,8 +771,8 @@ fun ModernChatScreen(
         val state = callState
         val id = callId
         if (state != null && state != CallState.ENDED && state != CallState.FAILED && id.isNotBlank()) {
-            com.freetime.app.webrtc.CallSignaling.registerActiveCall(id, recipientId) {
-                hangUpCall()
+            com.freetime.app.webrtc.CallSignaling.registerActiveCall(id, recipientId) { endingId ->
+                endCallById(endingId)
             }
         } else {
             com.freetime.app.webrtc.CallSignaling.clearActiveCall(id.ifBlank { null })
@@ -722,7 +792,7 @@ fun ModernChatScreen(
             delay(60_000)
             val stillWaiting = callState == CallState.RINGING || callState == CallState.CONNECTING
             if (stillWaiting) {
-                callErrorMessage = if (isIncomingCall) "Missed call" else "No answer (timeout after 60s)"
+                callErrorMessage = if (isIncomingCall) context.getString(com.freetime.app.R.string.chat_missed_call) else context.getString(com.freetime.app.R.string.chat_no_answer_timeout)
                 android.util.Log.d("FREETIME_CALL", "Call timeout after 60 seconds (incoming=$isIncomingCall)")
                 if (isIncomingCall) rejectCurrentCall() else hangUpCall()
             }
@@ -753,7 +823,7 @@ fun ModernChatScreen(
                             }
                             "rejected", "declined", "ended", "missed", "failed" -> {
                                 android.util.Log.w("FREETIME_CALL", "Call ended by remote party: $callId")
-                                callErrorMessage = "Call ended"
+                                callErrorMessage = context.getString(com.freetime.app.R.string.chat_call_ended)
                                 callStateManager.updateState(CallState.ENDED, callId)
                                 callState = CallState.ENDED
                             }
@@ -776,8 +846,22 @@ fun ModernChatScreen(
                 }
             }
             CallState.ENDED -> {
+                // Stop audio/media immediately so the user doesn't hear remote audio
+                // after hanging up; keep the ENDED UI visible briefly.
+                try { callAudioRouter.cleanupCallAudio() } catch (_: Exception) {}
+                stopCallForeground()
+                try { webRtcManager?.close() } catch (_: Exception) {}
+                webRtcManager = null
                 delay(2000)
-                clearCallState()
+                if (callState == CallState.ENDED) clearCallState()
+            }
+            CallState.FAILED -> {
+                try { callAudioRouter.cleanupCallAudio() } catch (_: Exception) {}
+                stopCallForeground()
+                try { webRtcManager?.close() } catch (_: Exception) {}
+                webRtcManager = null
+                delay(3000)
+                if (callState == CallState.FAILED) clearCallState()
             }
             else -> Unit
         }
@@ -789,9 +873,12 @@ fun ModernChatScreen(
     val offlineTransport = remember { P2PChatTransport(context) }
 
 
-    // Deletions happen locally first. When the server cannot be reached the
-    // request is queued and replayed by OfflineMessageQueue on reconnect, so
-    // the message never pops back into the conversation.
+    // Deletions happen locally first. The other device is notified through a
+    // dedicated control signal (works even after the master's short message
+    // relay TTL), while the REST delete still cleans the relay when it is
+    // still present. If the request cannot reach the server it is queued and
+    // replayed by OfflineMessageQueue on reconnect, so the message never pops
+    // back into the conversation.
     fun deletePrivateMessage(msgId: String) {
         scope.launch {
             messages = messages.filterNot { it.id == msgId }
@@ -801,16 +888,23 @@ fun ModernChatScreen(
                 } catch (_: Exception) {
                 }
             }
+
+            // Keep this queued until the peer acknowledges it (or it expires),
+            // so a recipient that was offline still learns about the deletion
+            // on a later reconnect.
+            com.freetime.app.data.local.PendingDeletionStore.enqueue(
+                context, "message", msgId, recipientId
+            )
+            com.freetime.app.services.WebSocketManager.getInstance()
+                .sendMessageDeleted(recipientId, listOf(msgId))
+
             val result = apiService.deleteMessage(msgId)
             if (result.isSuccess) {
-                Toast.makeText(context, "Message deleted", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_message_deleted), Toast.LENGTH_SHORT).show()
             } else {
-                com.freetime.app.data.local.PendingDeletionStore.enqueue(
-                    context, "message", msgId
-                )
                 Toast.makeText(
                     context,
-                    "Message deleted locally; will sync when online",
+                    context.getString(com.freetime.app.R.string.chat_message_deleted_locally_sync),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -946,13 +1040,63 @@ fun ModernChatScreen(
                     }
                 }
 
-                val msg = if (successCount > 0) "Sent $successCount request(s)" else "Failed to send requests"
+                val msg = if (successCount > 0) context.getString(com.freetime.app.R.string.chat_sent_requests, successCount) else context.getString(com.freetime.app.R.string.chat_failed_send_requests)
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 isMultiSelectMode = false
                 selectedMessages = emptySet()
             } catch (e: Exception) {
                 android.util.Log.e("FREETIME_MEDIA", "Error: ${e.message}")
-                Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_error_with_message, e.message), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun approveDownloadRequest(requestId: String) {
+        scope.launch {
+            val req = messages.firstNotNullOfOrNull { m -> m.pendingRequests.find { it.requestId == requestId } }
+            apiService.approveMediaDownloadRequest(requestId).onSuccess {
+                messages = messages.map { m ->
+                    m.copy(pendingRequests = m.pendingRequests.filterNot { it.requestId == requestId })
+                }
+                com.freetime.app.utils.DownloadRequestHistory.record(
+                    context,
+                    com.freetime.app.utils.DownloadRequestHistory.Entry(
+                        requestId = requestId,
+                        mediaId = req?.mediaId ?: "",
+                        requesterName = req?.requesterName ?: "",
+                        chatId = recipientId,
+                        action = "approved",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_download_request_approved), Toast.LENGTH_SHORT).show()
+            }.onFailure { e ->
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_approve, e.message), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun denyDownloadRequest(requestId: String) {
+        scope.launch {
+            val req = messages.firstNotNullOfOrNull { m -> m.pendingRequests.find { it.requestId == requestId } }
+            apiService.denyMediaDownloadRequest(requestId).onSuccess {
+                messages = messages.map { m ->
+                    m.copy(pendingRequests = m.pendingRequests.filterNot { it.requestId == requestId })
+                }
+                com.freetime.app.utils.DownloadRequestHistory.record(
+                    context,
+                    com.freetime.app.utils.DownloadRequestHistory.Entry(
+                        requestId = requestId,
+                        mediaId = req?.mediaId ?: "",
+                        requesterName = req?.requesterName ?: "",
+                        chatId = recipientId,
+                        action = "denied",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_download_request_denied), Toast.LENGTH_SHORT).show()
+            }.onFailure { e ->
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_deny, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1104,25 +1248,25 @@ fun ModernChatScreen(
                 if (saved) {
                     android.util.Log.d("FREETIME_MEDIA", " Media saved to public storage: $finalFileName")
                     val displayType = when (mediaType) {
-                        "image" -> "Image"
-                        "video" -> "Video"
-                        "audio" -> "Audio"
-                        else -> "File"
+                        "image" -> context.getString(com.freetime.app.R.string.chat_media_type_image)
+                        "video" -> context.getString(com.freetime.app.R.string.chat_media_type_video)
+                        "audio" -> context.getString(com.freetime.app.R.string.chat_media_type_audio)
+                        else -> context.getString(com.freetime.app.R.string.chat_media_type_file)
                     }
                     val friendlyName = finalFileName.substringBeforeLast(".").take(30)
                     scope.launch(Dispatchers.Main) {
-                        Toast.makeText(context, "$displayType saved: $friendlyName ($mediaType)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_media_saved_named, displayType, friendlyName, mediaType), Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     android.util.Log.e("FREETIME_MEDIA", " Failed to save media to public storage, falling back to private")
                     scope.launch(Dispatchers.Main) {
-                        Toast.makeText(context, "Media saved to app storage", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_media_saved_app_storage), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
                 android.util.Log.e("FREETIME_MEDIA", "Error downloading media: ${e.message}", e)
                 scope.launch(Dispatchers.Main) {
-                    Toast.makeText(context, "Failed to download media: ${e.message ?: "Unknown error. Please try again."}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_download_media, e.message ?: context.getString(com.freetime.app.R.string.chat_unknown_error_try_again)), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1144,9 +1288,9 @@ fun ModernChatScreen(
                 }
                 prefs.setChatBackgroundForUser(recipientId, destFile.absolutePath)
                 currentChatBgPath = destFile.absolutePath
-                Toast.makeText(context, "Chat background set!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_background_set), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(context, "Failed to set background: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_set_background, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1236,6 +1380,7 @@ fun ModernChatScreen(
     }
 
     val listState = key(recipientId) { rememberLazyListState() }
+    var targetMediaScrolled by remember(recipientId, targetMediaId) { mutableStateOf(false) }
 
     val token = prefs.getToken() ?: ""
 
@@ -1368,6 +1513,17 @@ fun ModernChatScreen(
             override fun onMediaDownloadRequested(data: com.freetime.app.services.WebSocketManager.MediaDownloadRequestData) {
                 android.util.Log.d("FREETIME_CHAT", " Media download requested: ${data.mediaId} by ${data.requesterName}")
                 scope.launch(Dispatchers.Main) {
+                    com.freetime.app.utils.DownloadRequestHistory.record(
+                        context,
+                        com.freetime.app.utils.DownloadRequestHistory.Entry(
+                            requestId = data.requestId,
+                            mediaId = data.mediaId ?: "",
+                            requesterName = data.requesterName,
+                            chatId = recipientId,
+                            action = "pending",
+                            timestamp = System.currentTimeMillis()
+                        )
+                    )
                     var attached = false
                     messages = messages.map { msg ->
                         val mediaIdRegex = """^\[Media: ([^|\]]+)(?:\|[^\]]*)?\]""".toRegex()
@@ -1392,6 +1548,17 @@ fun ModernChatScreen(
                                 val resolvedMediaId = resolved?.mediaId
                                 if (!resolvedMediaId.isNullOrEmpty()) {
                                     scope.launch(Dispatchers.Main) {
+                                        com.freetime.app.utils.DownloadRequestHistory.record(
+                                            context,
+                                            com.freetime.app.utils.DownloadRequestHistory.Entry(
+                                                requestId = requestIdToResolve,
+                                                mediaId = resolvedMediaId,
+                                                requesterName = dataCopy.requesterName,
+                                                chatId = recipientId,
+                                                action = "pending",
+                                                timestamp = System.currentTimeMillis()
+                                            )
+                                        )
                                         messages = messages.map { msg ->
                                             val mediaIdRegex = """^\[Media: ([^|\]]+)(?:\|[^\]]*)?\]""".toRegex()
                                             val msgMediaId = mediaIdRegex.find(msg.content)?.groupValues?.get(1)
@@ -1438,12 +1605,12 @@ fun ModernChatScreen(
                                 downloadAndSaveMediaFile(data, origName)
                                 android.util.Log.d("FREETIME_CHAT", " Media file downloaded and saved to gallery")
                                 scope.launch(Dispatchers.Main) {
-                                    android.widget.Toast.makeText(context, "Media downloaded to gallery", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_media_downloaded_gallery), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
                                 android.util.Log.e("FREETIME_CHAT", " Failed to download media: ${e.message}", e)
                                 scope.launch(Dispatchers.Main) {
-                                    android.widget.Toast.makeText(context, "Failed to download: ${e.message ?: "Connection error"}", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_download_with_message, e.message ?: context.getString(com.freetime.app.R.string.chat_connection_error)), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
@@ -1503,6 +1670,16 @@ fun ModernChatScreen(
                     android.util.Log.d("FREETIME_CALL", "Busy - auto-rejecting incoming call ${callData.callId} from ${callData.callerId}")
                     scope.launch {
                         apiService.rejectCall(callData.callId, "User already in a call")
+                        try {
+                            com.freetime.app.services.WebSocketManager.getInstance().send(
+                                "call:reject",
+                                org.json.JSONObject().apply {
+                                    put("callId", callData.callId)
+                                    put("callerId", callData.callerId)
+                                    put("reason", "User already in a call")
+                                }
+                            )
+                        } catch (_: Exception) {}
                     }
                     return
                 }
@@ -1531,6 +1708,11 @@ fun ModernChatScreen(
                     com.freetime.app.notifications.NotificationHelper.cancelCallNotification(context, recipientId)
                     startCallForeground(true)
                     android.util.Log.d("FREETIME_CALL", "Showing incoming call UI for: $recipientName")
+                } else if (callData.callerId == recipientId && localCallActive) {
+                    com.freetime.app.webrtc.CallSignaling.clearWaitingIncomingCall(callData.callId)
+                    scope.launch {
+                        try { apiService.rejectCall(callData.callId, "User already in a call") } catch (_: Exception) {}
+                    }
                 } else {
                     android.util.Log.d("FREETIME_CALL", "Incoming call ${callData.callId} from ${callData.callerId} (not current chat) - deferring to global handler")
                 }
@@ -1589,10 +1771,17 @@ fun ModernChatScreen(
             }
             override fun onCallRejected(callData: com.freetime.app.services.WebSocketManager.CallRejectedData) {
                 com.freetime.app.webrtc.CallSignaling.clearWaitingIncomingCall(callData.callId)
-                if (callData.callId.isNotEmpty() && callId.isNotEmpty() && callData.callId != callId) return
-                android.util.Log.d("FREETIME_CALL", "Call rejected for current call - ending")
+                val matchesCurrent = callData.callId.isNotBlank() && callData.callId == callId
+                val matchesPendingOutgoing = callId.isBlank() &&
+                    (callState == CallState.INITIATING || callState == CallState.CONNECTING) &&
+                    callData.rejectedBy == recipientId
+                if (!matchesCurrent && !matchesPendingOutgoing) return
+                android.util.Log.d("FREETIME_CALL", "Call rejected for current call - ending (reason=${callData.reason})")
+                if (callId.isBlank() && callData.callId.isNotBlank()) callId = callData.callId
                 com.freetime.app.notifications.NotificationHelper.cancelCallNotification(context, recipientId, callData.callId)
-                if (callErrorMessage == null) callErrorMessage = "Call declined"
+                if (callErrorMessage == null) {
+                    callErrorMessage = if (callData.reason.isNotBlank()) callData.reason else context.getString(com.freetime.app.R.string.chat_call_declined)
+                }
                 callStateManager.updateState(CallState.ENDED, callData.callId)
                 callState = CallState.ENDED
                 scope.launch {
@@ -1605,11 +1794,16 @@ fun ModernChatScreen(
             }
             override fun onCallEnded(callData: com.freetime.app.services.WebSocketManager.CallEndedData) {
                 com.freetime.app.webrtc.CallSignaling.clearWaitingIncomingCall(callData.callId)
-                if (callData.callId.isNotEmpty() && callId.isNotEmpty() && callData.callId != callId) return
+                val matchesCurrent = callData.callId.isNotBlank() && callData.callId == callId
+                val matchesPendingOutgoing = callId.isBlank() &&
+                    (callState == CallState.INITIATING || callState == CallState.CONNECTING) &&
+                    callData.endedBy == recipientId
+                if (!matchesCurrent && !matchesPendingOutgoing) return
                 val duration = callData.duration ?: 0
                 android.util.Log.d("FREETIME_CALL", "Call ended for current call (duration=${duration}s)")
+                if (callId.isBlank() && callData.callId.isNotBlank()) callId = callData.callId
                 com.freetime.app.notifications.NotificationHelper.cancelCallNotification(context, recipientId, callData.callId)
-                if (callErrorMessage == null) callErrorMessage = "Call ended"
+                if (callErrorMessage == null) callErrorMessage = context.getString(com.freetime.app.R.string.chat_call_ended)
                 callStateManager.updateState(CallState.ENDED, callData.callId)
                 callState = CallState.ENDED
                 scope.launch {
@@ -1768,12 +1962,12 @@ fun ModernChatScreen(
                     } ?: byteArrayOf()
 
                     if (fileData.isEmpty()) {
-                        mediaPickerError = "Failed to read file"
+                        mediaPickerError = context.getString(com.freetime.app.R.string.chat_failed_read_file)
                         android.util.Log.e("FREETIME_MEDIA", "Empty file data for $fileName")
                     } else if (fileData.size > 500 * 1024 * 1024) {
-                        mediaPickerError = "File exceeds 500 MB limit"
+                        mediaPickerError = context.getString(com.freetime.app.R.string.chat_file_exceeds_500mb)
                         isProcessingMedia = false
-                        Toast.makeText(context, "File too large (max 500 MB)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_file_too_large_500mb), Toast.LENGTH_SHORT).show()
                         android.util.Log.w("FREETIME_MEDIA", "File rejected: ${fileData.size} bytes > 500MB")
                     } else {
                         try {
@@ -1799,7 +1993,9 @@ fun ModernChatScreen(
                                     recipientId = recipientId,
                                     content = mediaContent
                                 )
-                                val response = apiClient.sendMessage(sendRequest, "Bearer $token")
+                                val response = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                                    apiClient.sendMessage(sendRequest, "Bearer $token")
+                                } ?: throw java.io.IOException("Send timed out")
                                 if (response.isSuccessful) {
                                     android.util.Log.d("FREETIME_MEDIA", "Media uploaded and sent: $serverMediaId ($fileName, mode=$pendingMediaShareMode)")
 
@@ -1807,7 +2003,7 @@ fun ModernChatScreen(
                                         id = serverMediaId,
                                         senderName = currentUsername,
                                         content = mediaContent,
-                                        timestamp = "Now",
+                                        timestamp = context.getString(com.freetime.app.R.string.chat_now),
                                         isSender = true,
                                         status = "sent",
                                         mediaId = serverMediaId,
@@ -1842,19 +2038,19 @@ fun ModernChatScreen(
                                     }
                                     mediaPickerError = ""
                                 } else {
-                                    mediaPickerError = "Failed to send media message"
+                                    mediaPickerError = context.getString(com.freetime.app.R.string.chat_failed_send_media)
                                     android.util.Log.e("FREETIME_MEDIA", "API send error: ${response.code()}")
                                 }
                             } else {
-                                mediaPickerError = "Failed to upload media to server"
+                                mediaPickerError = context.getString(com.freetime.app.R.string.chat_failed_upload_media_server)
                             }
                         } catch (e: Exception) {
-                            mediaPickerError = "Media upload error: ${e.message}"
+                            mediaPickerError = context.getString(com.freetime.app.R.string.chat_media_upload_error, e.message)
                             android.util.Log.e("FREETIME_MEDIA", "Media upload exception", e)
                         }
                     }
                 } catch (e: Exception) {
-                    mediaPickerError = "Error: ${e.message}"
+                    mediaPickerError = context.getString(com.freetime.app.R.string.chat_error_with_message, e.message)
                     android.util.Log.e("FREETIME_MEDIA", "Media picker error: ${e.message}", e)
                 } finally {
                     isProcessingMedia = false
@@ -2006,7 +2202,7 @@ fun ModernChatScreen(
                                         requestId = req.requestId,
                                         mediaId = req.mediaId ?: "",
                                         requesterId = req.requesterId ?: "",
-                                        requesterName = req.requesterName ?: "User"
+                                        requesterName = req.requesterName ?: context.getString(com.freetime.app.R.string.chat_user_fallback)
                                     )
                                 }
                                 msg.copy(pendingRequests = mappedRequests)
@@ -2026,40 +2222,46 @@ fun ModernChatScreen(
         isLoadingMessages = true
         jumpedToLatestForChat = null
         messages = emptyList()
+
+        fun mapEntity(
+            entity: com.freetime.app.data.local.database.MessageEntity,
+            existingReactions: Map<String, List<String>> = emptyMap()
+        ): Message {
+            val decryptedContent = messageRepository.decryptMessage(entity)
+            val peerIdentity = ContactIdentityResolver.resolve(
+                context, entity.senderId, recipientName, recipientAvatar
+            )
+            return Message(
+                id = entity.messageId,
+                senderName = if (entity.senderId == currentUserId) currentUsername else peerIdentity.displayName,
+                content = decryptedContent,
+                isSender = entity.senderId == currentUserId,
+                timestamp = ChatUtils.formatMessageTime(entity.timestamp),
+                isRead = entity.isRead,
+                status = when (entity.syncState) {
+                    "pending" -> "pending"
+                    "failed" -> "failed"
+                    else -> "delivered"
+                },
+                senderId = entity.senderId,
+                replyToMessageId = entity.replyToMessageId,
+                replyToUsername = entity.replyToUsername,
+                replyToText = entity.replyToText,
+                mediaId = MEDIA_ID_REGEX.find(decryptedContent)?.groupValues?.get(1),
+                mediaType = entity.mediaType,
+                mediaName = entity.mediaName,
+                mediaShareMode = ChatUtils.inferMediaShareMode(decryptedContent),
+                subject = null,
+                isAnnouncement = entity.senderId == com.freetime.app.api.ANNOUNCEMENT_USER_ID,
+                senderAvatar = if (entity.senderId == currentUserId) null else peerIdentity.avatar,
+                reactions = existingReactions[entity.messageId] ?: parseReactions(entity.reactions)
+            )
+        }
+
         try {
             val localEntities = messageRepository.getMessagesForChat(recipientId).first()
             val existingReactions = messages.associate { it.id to it.reactions }
-            messages = localEntities.map { entity ->
-                val decryptedContent = messageRepository.decryptMessage(entity)
-                val peerIdentity = ContactIdentityResolver.resolve(
-                    context, entity.senderId, recipientName, recipientAvatar
-                )
-                Message(
-                    id = entity.messageId,
-                    senderName = if (entity.senderId == currentUserId) currentUsername else peerIdentity.displayName,
-                    content = decryptedContent,
-                    isSender = entity.senderId == currentUserId,
-                    timestamp = ChatUtils.formatMessageTime(entity.timestamp),
-                    isRead = entity.isRead,
-                    status = when (entity.syncState) {
-                        "pending" -> "pending"
-                        "failed" -> "failed"
-                        else -> "delivered"
-                    },
-                    senderId = entity.senderId,
-                    replyToMessageId = entity.replyToMessageId,
-                    replyToUsername = entity.replyToUsername,
-                    replyToText = entity.replyToText,
-                    mediaId = MEDIA_ID_REGEX.find(decryptedContent)?.groupValues?.get(1),
-                    mediaType = entity.mediaType,
-                    mediaName = entity.mediaName,
-                    mediaShareMode = ChatUtils.inferMediaShareMode(decryptedContent),
-                    subject = null,
-                    isAnnouncement = entity.senderId == com.freetime.app.api.ANNOUNCEMENT_USER_ID,
-                    senderAvatar = if (entity.senderId == currentUserId) null else peerIdentity.avatar,
-                    reactions = existingReactions[entity.messageId] ?: parseReactions(entity.reactions)
-                )
-            }
+            messages = localEntities.map { mapEntity(it, existingReactions) }
 
             val apiMessages = messageRepository.fetchMessagesFromAPI(recipientId)
             apiMessages.forEach { entity ->
@@ -2084,8 +2286,25 @@ fun ModernChatScreen(
                     } else msg
                 }
             }
+
+            // Safety net: if the Flow collector hasn't populated messages yet (e.g. after
+            // process death / notification tap on aggressive Android 14), force a DB read.
+            if (messages.isEmpty()) {
+                val fallbackEntities = messageRepository.getMessagesForChat(recipientId).first()
+                if (fallbackEntities.isNotEmpty()) {
+                    messages = fallbackEntities.map { mapEntity(it) }
+                }
+            }
         } catch (e: Exception) {
             android.util.Log.e("FREETIME_CHAT", "Error syncing messages: ${e.message}")
+            if (messages.isEmpty()) {
+                try {
+                    val fallbackEntities = messageRepository.getMessagesForChat(recipientId).first()
+                    if (fallbackEntities.isNotEmpty()) {
+                        messages = fallbackEntities.map { mapEntity(it) }
+                    }
+                } catch (_: Exception) {}
+            }
         } finally {
             isLoadingMessages = false
         }
@@ -2358,13 +2577,13 @@ fun ModernChatScreen(
                 android.util.Log.w("FREETIME_CHAT", "Could not mark P2P message: ${e.message}")
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, "Delivered directly to peer", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_delivered_direct_peer), Toast.LENGTH_SHORT).show()
             }
         } else {
             withContext(Dispatchers.Main) {
                 Toast.makeText(
                     context,
-                    "Saved offline — will send when a server or peer is available",
+                    context.getString(com.freetime.app.R.string.chat_saved_offline_will_send),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -2440,7 +2659,9 @@ fun ModernChatScreen(
                                     replyToUsername = replyTo?.senderName,
                                     replyToText = replyTo?.content
                                 )
-                                val response = apiClient.sendMessage(sendRequest, "Bearer $token")
+                                val response = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                                    apiClient.sendMessage(sendRequest, "Bearer $token")
+                                } ?: throw java.io.IOException("Send timed out")
 
                                 if (response.isSuccessful) {
                                     withContext(kotlinx.coroutines.NonCancellable) {
@@ -2475,7 +2696,7 @@ fun ModernChatScreen(
                         }
                     } catch (e: Exception) {
                         android.util.Log.e("FREETIME_CHAT", "Fatal error sending message: ${e.message}")
-                        Toast.makeText(context, "Message failed: ${e.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_message_failed, e.message), Toast.LENGTH_LONG).show()
                         messageText = messageToSend
                     } finally {
                         isSendingMessage = false
@@ -2574,7 +2795,7 @@ fun ModernChatScreen(
                 }
             } catch (e: Exception) {
                 android.util.Log.e("FREETIME_CHAT", "Fatal error sending sticker: ${e.message}")
-                Toast.makeText(context, "Sticker failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_sticker_failed, e.message), Toast.LENGTH_LONG).show()
             } finally {
                 isSendingMessage = false
             }
@@ -2684,7 +2905,7 @@ fun ModernChatScreen(
                     color = Color(0xFF3D2B00).copy(alpha = 0.8f)
                 ) {
                     Text(
-                        text = "Offline — messages queued",
+                        text = stringResource(com.freetime.app.R.string.chat_offline_messages_queued),
                         color = Color(0xFFFFAA00),
                         fontSize = 10.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -2721,7 +2942,7 @@ fun ModernChatScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                if (recipientIsMuted) "Unmute User" else "Mute User",
+                                if (recipientIsMuted) stringResource(com.freetime.app.R.string.chat_unmute_user) else stringResource(com.freetime.app.R.string.chat_mute_user),
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium
                             )
@@ -2743,7 +2964,7 @@ fun ModernChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Wallpaper, contentDescription = null, tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(20.dp))
-                            Text("Set Chat Background", color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(stringResource(com.freetime.app.R.string.chat_set_chat_background), color = Color.White, fontWeight = FontWeight.Medium)
                         }
                     },
                     onClick = {
@@ -2761,7 +2982,7 @@ fun ModernChatScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF6B6B), modifier = Modifier.size(20.dp))
-                                Text("Remove Chat Background", color = Color.White, fontWeight = FontWeight.Medium)
+                                Text(stringResource(com.freetime.app.R.string.chat_remove_chat_background), color = Color.White, fontWeight = FontWeight.Medium)
                             }
                         },
                         onClick = {
@@ -2781,7 +3002,7 @@ fun ModernChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.PersonRemove, contentDescription = null, tint = Color(0xFFFFB800), modifier = Modifier.size(20.dp))
-                            Text("Remove User", color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(stringResource(com.freetime.app.R.string.chat_remove_user), color = Color.White, fontWeight = FontWeight.Medium)
                         }
                     },
                     onClick = {
@@ -2798,7 +3019,7 @@ fun ModernChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Flag, contentDescription = null, tint = Color(0xFFFF00FF), modifier = Modifier.size(20.dp))
-                            Text("Report User", color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(stringResource(com.freetime.app.R.string.chat_report_user), color = Color.White, fontWeight = FontWeight.Medium)
                         }
                     },
                     onClick = {
@@ -2815,7 +3036,7 @@ fun ModernChatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFF00D4FF), modifier = Modifier.size(20.dp))
-                            Text("Delete History", color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(stringResource(com.freetime.app.R.string.chat_delete_history), color = Color.White, fontWeight = FontWeight.Medium)
                         }
                     },
                     onClick = {
@@ -2860,12 +3081,12 @@ fun ModernChatScreen(
                 ) {
                     Icon(
                         Icons.Default.Warning,
-                        "Warning",
+                        stringResource(com.freetime.app.R.string.chat_warning),
                         modifier = Modifier.size(20.dp),
                         tint = Color.White
                     )
                     Text(
-                        "User not found in database. Cannot send messages or make calls.",
+                        stringResource(com.freetime.app.R.string.chat_user_not_found_db),
                         color = Color.White,
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f)
@@ -2891,7 +3112,7 @@ fun ModernChatScreen(
                     ) {
                         Icon(
                             Icons.Default.Search,
-                            "Search",
+                            stringResource(com.freetime.app.R.string.chat_search),
                             modifier = Modifier.size(20.dp),
                             tint = Color.Gray
                         )
@@ -2899,7 +3120,7 @@ fun ModernChatScreen(
                         TextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search messages...", fontSize = 13.sp) },
+                            placeholder = { Text(stringResource(com.freetime.app.R.string.chat_search_messages_placeholder), fontSize = 13.sp) },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(40.dp),
@@ -2924,7 +3145,7 @@ fun ModernChatScreen(
                             ) {
                                 Icon(
                                     Icons.Default.Close,
-                                    "Clear search",
+                                    stringResource(com.freetime.app.R.string.chat_clear_search),
                                     modifier = Modifier.size(18.dp),
                                     tint = Color.Gray
                                 )
@@ -2969,12 +3190,12 @@ fun ModernChatScreen(
                     ) {
                         Icon(
                             Icons.Default.Edit,
-                            "Typing",
+                            stringResource(com.freetime.app.R.string.chat_typing_label),
                             modifier = Modifier.size(16.dp),
                             tint = Color.Gray
                         )
                         Text(
-                            "$recipientName is typing",
+                            stringResource(com.freetime.app.R.string.chat_user_is_typing, recipientName),
                             fontSize = 13.sp,
                             color = Color.Gray,
                             fontStyle = FontStyle.Italic
@@ -3009,6 +3230,17 @@ fun ModernChatScreen(
                     messages
                 }
 
+                LaunchedEffect(targetMediaId, targetMediaScrolled, messagesToDisplay.size) {
+                    if (targetMediaId.isBlank() || targetMediaScrolled) return@LaunchedEffect
+                    val targetIndex = messagesToDisplay.indexOfFirst { msg ->
+                        msg.mediaId == targetMediaId || msg.content.contains("[Media: $targetMediaId")
+                    }
+                    if (targetIndex >= 0) {
+                        listState.animateScrollToItem(targetIndex)
+                        targetMediaScrolled = true
+                    }
+                }
+
                 if (messagesToDisplay.isEmpty() && (messages.isEmpty() || (showSearchResults && searchQuery.isNotEmpty()))) {
                     if (showSearchResults && searchQuery.isNotEmpty()) {
                         Column(
@@ -3020,13 +3252,13 @@ fun ModernChatScreen(
                         ) {
                             Icon(
                                 Icons.Default.Search,
-                                "No results",
+                                stringResource(com.freetime.app.R.string.chat_no_results),
                                 modifier = Modifier.size(48.dp),
                                 tint = Color.Gray
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                "No messages found matching \"$searchQuery\"",
+                                stringResource(com.freetime.app.R.string.chat_no_messages_matching, searchQuery),
                                 color = Color.Gray,
                                 textAlign = TextAlign.Center,
                                 fontSize = 14.sp
@@ -3098,55 +3330,107 @@ fun ModernChatScreen(
                                         else Color.Transparent
                                     )
                                 ) {
-                                    MessageBubble(
-                                        message = message,
-                                        isLast = index == messagesToDisplay.size - 1,
-                                        onLongPress = null,
-                                        onReply = { msg ->
-                                            replyingToMessage = msg
-                                        },
-                                        onForward = { msg ->
-                                            selectedMessages = setOf(msg.id)
-                                            isMultiSelectMode = true
-                                            scope.launch {
-                                                val result = apiService.getFriends()
-                                                result.onSuccess { friends ->
-                                                    friendsList = friends
-                                                    showForwardDialog = true
-                                                }.onFailure {
-                                                    Toast.makeText(context, "Failed to load friends", Toast.LENGTH_SHORT).show()
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        MessageBubble(
+                                            message = message,
+                                            isLast = index == messagesToDisplay.size - 1,
+                                            onLongPress = null,
+                                            onReply = { msg ->
+                                                replyingToMessage = msg
+                                            },
+                                            onForward = { msg ->
+                                                selectedMessages = setOf(msg.id)
+                                                isMultiSelectMode = true
+                                                scope.launch {
+                                                    val result = apiService.getFriends()
+                                                    result.onSuccess { friends ->
+                                                        friendsList = friends
+                                                        showForwardDialog = true
+                                                    }.onFailure {
+                                                        Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_load_friends), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+                                            },
+                                            onDelete = { msgId ->
+                                                deletePrivateMessage(msgId)
+                                            },
+                                            onReactionAdd = { emoji -> addReaction(message.id, emoji) },
+                                            onReactionRemove = { emoji -> removeReaction(message.id, emoji) },
+                                            isMultiSelectMode = isMultiSelectMode,
+                                            isSelected = isSelected,
+                                            onSelectionChange = { id, selected ->
+                                                selectedMessages = if (selected) selectedMessages + id else selectedMessages - id
+                                                if (selectedMessages.isEmpty()) isMultiSelectMode = false
+                                            },
+                                            currentUserId = currentUserId,
+                                            isOwnSender = message.isSender,
+                                            recipientId = recipientId,
+                                            recipientName = recipientName,
+                                            recipientAvatar = recipientAvatar,
+                                            mediaBaseUrl = apiService.getBaseUrl(),
+                                            authToken = token,
+                                            onDownloadMedia = { mediaId ->
+                                                val mediaIds = listOf(mediaId)
+                                                sendMediaDownloadRequests(mediaIds)
+                                            },
+                                            onViewOnceOpen = { mediaId ->
+                                                visibleImageMediaIds = visibleImageMediaIds + mediaId
+                                            },
+                                            onMediaDownloadRequested = { mediaId ->
+                                                sendMediaDownloadRequests(listOf(mediaId))
+                                            }
+                                        )
+
+                                        if (message.isSender && message.pendingRequests.isNotEmpty()) {
+                                            Surface(
+                                                color = Color.Black.copy(alpha = 0.35f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier
+                                                    .padding(top = 6.dp)
+                                                    .fillMaxWidth(0.85f)
+                                                    .align(Alignment.End)
+                                            ) {
+                                                Column(modifier = Modifier.padding(8.dp)) {
+                                                    Text(
+                                                        stringResource(com.freetime.app.R.string.chat_download_requests),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = CyberpunkTheme.CyberCyan,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    message.pendingRequests.forEach { request ->
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(vertical = 4.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Text(
+                                                                request.requesterName,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = Color.White,
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                            Row {
+                                                                IconButton(
+                                                                    onClick = { approveDownloadRequest(request.requestId) },
+                                                                    modifier = Modifier.size(28.dp)
+                                                                ) {
+                                                                    Icon(Icons.Default.Check, contentDescription = stringResource(com.freetime.app.R.string.chat_approve), tint = Color.Green, modifier = Modifier.size(18.dp))
+                                                                }
+                                                                IconButton(
+                                                                    onClick = { denyDownloadRequest(request.requestId) },
+                                                                    modifier = Modifier.size(28.dp)
+                                                                ) {
+                                                                    Icon(Icons.Default.Close, contentDescription = stringResource(com.freetime.app.R.string.chat_deny), tint = Color.Red, modifier = Modifier.size(18.dp))
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
-                                        },
-                                        onDelete = { msgId ->
-                                            deletePrivateMessage(msgId)
-                                        },
-                                        onReactionAdd = { emoji -> addReaction(message.id, emoji) },
-                                        onReactionRemove = { emoji -> removeReaction(message.id, emoji) },
-                                        isMultiSelectMode = isMultiSelectMode,
-                                        isSelected = isSelected,
-                                        onSelectionChange = { id, selected ->
-                                            selectedMessages = if (selected) selectedMessages + id else selectedMessages - id
-                                            if (selectedMessages.isEmpty()) isMultiSelectMode = false
-                                        },
-                                        currentUserId = currentUserId,
-                                        isOwnSender = message.isSender,
-                                        recipientId = recipientId,
-                                        recipientName = recipientName,
-                                        recipientAvatar = recipientAvatar,
-                                        mediaBaseUrl = apiService.getBaseUrl(),
-                                        authToken = token,
-                                        onDownloadMedia = { mediaId ->
-                                            val mediaIds = listOf(mediaId)
-                                            sendMediaDownloadRequests(mediaIds)
-                                        },
-                                        onViewOnceOpen = { mediaId ->
-                                            visibleImageMediaIds = visibleImageMediaIds + mediaId
-                                        },
-                                        onMediaDownloadRequested = { mediaId ->
-                                            sendMediaDownloadRequests(listOf(mediaId))
                                         }
-                                    )
+                                    }
 
                                     if (messageToReact?.id == message.id) {
                                         ReactionPicker(
@@ -3207,7 +3491,7 @@ fun ModernChatScreen(
                                         isMultiSelectMode = false
                                         selectedMessages = emptySet()
                                     }) {
-                                        Icon(Icons.Default.Close, "Close", tint = CyberpunkTheme.White, modifier = Modifier.size(22.dp))
+                                        Icon(Icons.Default.Close, stringResource(com.freetime.app.R.string.chat_close), tint = CyberpunkTheme.White, modifier = Modifier.size(22.dp))
                                     }
                                     Text(
                                         "${selectedMessages.size}",
@@ -3228,14 +3512,14 @@ fun ModernChatScreen(
                                                     friendsList = friends
                                                     showForwardDialog = true
                                                 }.onFailure {
-                                                    Toast.makeText(context, "Failed to load friends", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_load_friends), Toast.LENGTH_SHORT).show()
                                                 }
                                             } catch (e: Exception) {
-                                                Toast.makeText(context, "Failed to load friends", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_failed_load_friends), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }) {
-                                        Icon(Icons.Default.Forward, "Forward", tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(22.dp))
+                                        Icon(Icons.Default.Forward, stringResource(com.freetime.app.R.string.chat_forward), tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(22.dp))
                                     }
 
                                     IconButton(onClick = {
@@ -3245,10 +3529,10 @@ fun ModernChatScreen(
                                         if (mediaIds.isNotEmpty()) {
                                             sendMediaDownloadRequests(mediaIds)
                                         } else {
-                                            Toast.makeText(context, "No media files selected", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_no_media_selected), Toast.LENGTH_SHORT).show()
                                         }
                                     }) {
-                                        Icon(Icons.Default.Download, "Download", tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(22.dp))
+                                        Icon(Icons.Default.Download, stringResource(com.freetime.app.R.string.chat_download), tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(22.dp))
                                     }
 
                                     if (allSelectedAreOwn) {
@@ -3260,7 +3544,7 @@ fun ModernChatScreen(
                                             isMultiSelectMode = false
                                             selectedMessages = emptySet()
                                         }) {
-                                            Icon(Icons.Default.Delete, "Delete", tint = Color(0xFFFF6B6B), modifier = Modifier.size(22.dp))
+                                            Icon(Icons.Default.Delete, stringResource(com.freetime.app.R.string.chat_delete), tint = Color(0xFFFF6B6B), modifier = Modifier.size(22.dp))
                                         }
                                     }
                                 }
@@ -3304,14 +3588,14 @@ fun ModernChatScreen(
                     },
                     onAttachClick = {
                         if (isServerDown) {
-                            Toast.makeText(context, "Media is unavailable while servers are offline", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_media_unavailable_offline), Toast.LENGTH_SHORT).show()
                         } else if (!isProcessingMedia) {
                             showMediaModeDialog = true
                         }
                     },
                     onGifClick = {
                         if (isServerDown) {
-                            Toast.makeText(context, "GIFs are unavailable while servers are offline", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_gifs_unavailable_offline), Toast.LENGTH_SHORT).show()
                         } else if (!isProcessingMedia) {
                             showGifPicker = true
                         }
@@ -3330,12 +3614,10 @@ fun ModernChatScreen(
         if (showMediaModeDialog) {
             AlertDialog(
                 onDismissRequest = { showMediaModeDialog = false },
-                title = { Text("Share Media As:") },
+                title = { Text(stringResource(com.freetime.app.R.string.chat_share_media_as_title)) },
                 text = {
                     Text(
-                        "Choose how to share this media:\n\n" +
-                        "• PUBLIC: Viewable immediately by the recipient\n\n" +
-                        "• PROTECTED: Encrypted, recipient must request download"
+                        stringResource(com.freetime.app.R.string.chat_share_media_choose_body)
                     )
                 },
                 confirmButton = {
@@ -3347,7 +3629,7 @@ fun ModernChatScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00AA00))
                     ) {
-                        Text("Public")
+                        Text(stringResource(com.freetime.app.R.string.chat_public))
                     }
                 },
                 dismissButton = {
@@ -3359,7 +3641,7 @@ fun ModernChatScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFAA8800))
                     ) {
-                        Text("Protected")
+                        Text(stringResource(com.freetime.app.R.string.chat_protected))
                     }
                 },
                 containerColor = Color(0xFF1A1A2E),
@@ -3376,7 +3658,7 @@ fun ModernChatScreen(
                 onDismissRequest = { showForwardDialog = false },
                 title = {
                     Text(
-                        "Forward ${selectedMessagesContent.size} message(s) to:",
+                        stringResource(com.freetime.app.R.string.chat_forward_count_to, selectedMessagesContent.size),
                         color = CyberpunkTheme.LightGray,
                         fontWeight = FontWeight.Bold
                     )
@@ -3390,7 +3672,7 @@ fun ModernChatScreen(
                     ) {
                         if (friendsList.isEmpty()) {
                             Text(
-                                "No friends found. Add friends first.",
+                                stringResource(com.freetime.app.R.string.chat_no_friends_found),
                                 color = CyberpunkTheme.LightGray.copy(alpha = 0.5f),
                                 modifier = Modifier.padding(16.dp)
                             )
@@ -3407,7 +3689,7 @@ fun ModernChatScreen(
                                                 var successCount = 0
                                                 selectedMessagesContent.forEach { msg ->
                                                     try {
-                                                        val fwdContent = " Forwarded from ${msg.senderName}:\n\n${msg.content}"
+                                                        val fwdContent = context.getString(com.freetime.app.R.string.chat_forwarded_from, msg.senderName, msg.content)
                                                         val request = SendMessageRequest(
                                                             recipientId = friend.userId,
                                                             content = fwdContent
@@ -3421,9 +3703,9 @@ fun ModernChatScreen(
                                                 isMultiSelectMode = false
                                                 selectedMessages = emptySet()
                                                 val toastMsg = if (successCount > 0)
-                                                    "Forwarded $successCount message(s) to ${friend.name.ifEmpty { friend.username }}"
+                                                    context.getString(com.freetime.app.R.string.chat_forwarded_success, successCount, friend.name.ifEmpty { friend.username })
                                                 else
-                                                    "Failed to forward messages"
+                                                    context.getString(com.freetime.app.R.string.chat_failed_forward)
                                                 Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
                                             }
                                         }
@@ -3470,7 +3752,7 @@ fun ModernChatScreen(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showForwardDialog = false }) {
-                        Text("Cancel", color = CyberpunkTheme.CyberCyan)
+                        Text(stringResource(com.freetime.app.R.string.chat_cancel), color = CyberpunkTheme.CyberCyan)
                     }
                 },
                 containerColor = Color(0xFF1A1A2E),
@@ -3484,20 +3766,20 @@ fun ModernChatScreen(
                 onDismissRequest = { showVideoComingSoon = false },
                 title = {
                     Text(
-                        "Video Calls",
+                        stringResource(com.freetime.app.R.string.chat_video_calls_title),
                         color = CyberpunkTheme.LightGray,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
                     Text(
-                        "The video calls are coming soon!",
+                        stringResource(com.freetime.app.R.string.chat_video_calls_coming_soon),
                         color = CyberpunkTheme.LightGray
                     )
                 },
                 confirmButton = {
                     TextButton(onClick = { showVideoComingSoon = false }) {
-                        Text("OK", color = CyberpunkTheme.CyberCyan)
+                        Text(stringResource(com.freetime.app.R.string.chat_ok), color = CyberpunkTheme.CyberCyan)
                     }
                 },
                 containerColor = Color(0xFF1A1A2E),
@@ -3512,7 +3794,7 @@ fun ModernChatScreen(
             onGifSelected = { gifUrl, _ ->
                 showGifPicker = false
                 if (ServerStatusManager.isDown()) {
-                    Toast.makeText(context, "GIFs are unavailable while servers are offline", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_gifs_unavailable_offline), Toast.LENGTH_SHORT).show()
                     return@GifPickerDialog
                 }
                 scope.launch {
@@ -3543,13 +3825,15 @@ fun ModernChatScreen(
                                     recipientId = recipientId,
                                     content = "[Media: $serverMediaId] $fileName"
                                 )
-                                val response = apiClient.sendMessage(sendRequest, "Bearer $token")
+                                val response = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+                                    apiClient.sendMessage(sendRequest, "Bearer $token")
+                                } ?: throw java.io.IOException("Send timed out")
                                 if (response.isSuccessful) {
                                     messages = listOf(Message(
                                         id = serverMediaId,
                                         senderName = currentUsername,
                                         content = "[Media: $serverMediaId] $fileName",
-                                        timestamp = "Now",
+                                        timestamp = context.getString(com.freetime.app.R.string.chat_now),
                                         isSender = true,
                                         status = "sent",
                                         mediaId = serverMediaId,
@@ -3701,10 +3985,10 @@ fun ModernChatScreen(
                                         if (!dir.exists()) dir.mkdirs()
                                         java.io.File(dir, fileName).writeBytes(bytes)
                                     }
-                                    Toast.makeText(context, "Saved: $fileName", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_saved_file, fileName), Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
-                                Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.chat_download_failed_with_message, e.message), Toast.LENGTH_SHORT).show()
                             }
                             showMessageContextMenu = false
                         }
@@ -3727,7 +4011,8 @@ fun ModernChatScreen(
                 onToggleSpeaker = toggleSpeaker,
                 onHangup = hangUpCall,
                 onAccept = answerCurrentCall,
-                onReject = rejectCurrentCall
+                onReject = rejectCurrentCall,
+                isIncomingCall = isIncomingCall
             )
         }
 
@@ -3765,7 +4050,7 @@ private fun PrivateChatDialogs(
     // local view cleared - OfflineMessageQueue replays it on reconnect.
     fun clearHistory(scope: kotlinx.coroutines.CoroutineScope, deletionType: String) {
         scope.launch {
-            onDeleteHistoryStatusChange("Deleting...")
+            onDeleteHistoryStatusChange(context.getString(com.freetime.app.R.string.chat_deleting))
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 try {
                     val db = com.freetime.app.data.local.database.FreeTimeDatabase.getInstance(context)
@@ -3781,7 +4066,7 @@ private fun PrivateChatDialogs(
                 )
                 Toast.makeText(
                     context,
-                    "History cleared locally; will sync when online",
+                    context.getString(com.freetime.app.R.string.chat_history_cleared_locally),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -3792,8 +4077,8 @@ private fun PrivateChatDialogs(
     if (removeDialog) {
         AlertDialog(
             onDismissRequest = onDismissRemove,
-            title = { Text("Remove Friend") },
-            text = { Text("Are you sure you want to remove this user from your friends?") },
+            title = { Text(stringResource(com.freetime.app.R.string.chat_remove_friend_title)) },
+            text = { Text(stringResource(com.freetime.app.R.string.chat_remove_friend_confirm_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDismissRemove()
@@ -3810,10 +4095,10 @@ private fun PrivateChatDialogs(
                             android.util.Log.e("FREETIME_CHAT", "Error removing friend: ${e.message}")
                         }
                     }
-                }) { Text("Remove") }
+                }) { Text(stringResource(com.freetime.app.R.string.chat_remove)) }
             },
             dismissButton = {
-                TextButton(onClick = onDismissRemove) { Text("Cancel") }
+                TextButton(onClick = onDismissRemove) { Text(stringResource(com.freetime.app.R.string.chat_cancel)) }
             }
         )
     }
@@ -3830,13 +4115,11 @@ private fun PrivateChatDialogs(
             onDismissRequest = {
                 if (deleteHistoryStatus.isBlank()) onDismissDeleteHistory()
             },
-            title = { Text("Delete Chat History") },
+            title = { Text(stringResource(com.freetime.app.R.string.chat_delete_chat_history_title)) },
             text = {
                 if (deleteHistoryStatus.isBlank())
                     Text(
-                        "Delete all messages, images, videos, and files shared with this user.\n\n" +
-                            "\"For me\" hides the conversation only on your account. " +
-                            "\"For everyone\" deletes it for both users and cannot be undone."
+                        stringResource(com.freetime.app.R.string.chat_delete_history_body)
                     )
                 else
                     Text(deleteHistoryStatus)
@@ -3844,19 +4127,19 @@ private fun PrivateChatDialogs(
             confirmButton = {
                 if (deleteHistoryStatus.isBlank()) {
                     Row {
-                        TextButton(onClick = { clearHistory(scope, "one_side") }) { Text("For me") }
-                        TextButton(onClick = { clearHistory(scope, "both") }) { Text("For everyone") }
+                        TextButton(onClick = { clearHistory(scope, "one_side") }) { Text(stringResource(com.freetime.app.R.string.chat_for_me)) }
+                        TextButton(onClick = { clearHistory(scope, "both") }) { Text(stringResource(com.freetime.app.R.string.chat_for_everyone)) }
                     }
                 } else {
                     TextButton(onClick = {
                         onDismissDeleteHistory()
                         onDeleteHistoryStatusChange("")
-                    }) { Text("OK") }
+                    }) { Text(stringResource(com.freetime.app.R.string.chat_ok)) }
                 }
             },
             dismissButton = {
                 if (deleteHistoryStatus.isBlank())
-                    TextButton(onClick = onDismissDeleteHistory) { Text("Cancel") }
+                    TextButton(onClick = onDismissDeleteHistory) { Text(stringResource(com.freetime.app.R.string.chat_cancel)) }
             }
         )
     }

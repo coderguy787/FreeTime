@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -178,7 +179,7 @@ fun MediaGalleryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "You have ${pendingRequests.size} pending download request(s)",
+                        stringResource(com.freetime.app.R.string.prof_pending_download_requests_count, pendingRequests.size),
                         color = CyberpunkTheme.PrimaryPurple,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -191,7 +192,7 @@ fun MediaGalleryScreen(
                         ),
                         shape = RoundedCornerShape(6.dp)
                     ) {
-                        Text("Review", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(com.freetime.app.R.string.prof_review), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -206,13 +207,13 @@ fun MediaGalleryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { showOptionsMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More Options", tint = CyberpunkTheme.PrimaryPurple)
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(com.freetime.app.R.string.prof_more_options), tint = CyberpunkTheme.PrimaryPurple)
                     }
                     IconButton(onClick = { showPreview = selectedMediaList.firstOrNull() }) {
-                        Icon(Icons.Default.Preview, contentDescription = "Preview", tint = CyberpunkTheme.CyberCyan)
+                        Icon(Icons.Default.Preview, contentDescription = stringResource(com.freetime.app.R.string.prof_preview), tint = CyberpunkTheme.CyberCyan)
                     }
                     IconButton(onClick = { showInfoDialog = selectedMediaList.firstOrNull() }) {
-                        Icon(Icons.Default.Info, contentDescription = "Info", tint = CyberpunkTheme.LightGray)
+                        Icon(Icons.Default.Info, contentDescription = stringResource(com.freetime.app.R.string.prof_info), tint = CyberpunkTheme.LightGray)
                     }
                 }
             }
@@ -287,7 +288,7 @@ fun MediaGalleryScreen(
             modifier = Modifier.background(CyberpunkTheme.Black)
         ) {
             DropdownMenuItem(
-                text = { Text("Delete", color = CyberpunkTheme.PrimaryPurple) },
+                text = { Text(stringResource(com.freetime.app.R.string.prof_delete), color = CyberpunkTheme.PrimaryPurple) },
                 onClick = {
                     selectedMediaList = emptyList()
                     showOptionsMenu = false
@@ -295,12 +296,12 @@ fun MediaGalleryScreen(
                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = CyberpunkTheme.PrimaryPurple) }
             )
             DropdownMenuItem(
-                text = { Text("Share", color = CyberpunkTheme.CyberCyan) },
+                text = { Text(stringResource(com.freetime.app.R.string.prof_share), color = CyberpunkTheme.CyberCyan) },
                 onClick = { showOptionsMenu = false },
                 leadingIcon = { Icon(Icons.Default.Share, contentDescription = null, tint = CyberpunkTheme.CyberCyan) }
             )
             DropdownMenuItem(
-                text = { Text("Download", color = CyberpunkTheme.LightGray) },
+                text = { Text(stringResource(com.freetime.app.R.string.prof_download), color = CyberpunkTheme.LightGray) },
                 onClick = {
                     showOptionsMenu = false
                     showDownloadDialog = selectedMediaList.firstOrNull()
@@ -313,10 +314,10 @@ fun MediaGalleryScreen(
             val media = showDownloadDialog
             AlertDialog(
                 onDismissRequest = { showDownloadDialog = null; downloadStatus = null },
-                title = { Text("Request Download") },
+                title = { Text(stringResource(com.freetime.app.R.string.prof_request_download)) },
                 text = {
                     Column {
-                        Text("To download this media, you must request permission from the sender.")
+                        Text(stringResource(com.freetime.app.R.string.prof_request_download_message))
                         if (downloadStatus != null) {
                             Spacer(Modifier.height(8.dp))
                             Text(downloadStatus!!, color = if (downloadStatus!!.contains("approved")) CyberpunkTheme.CyberCyan else CyberpunkTheme.PrimaryPurple)
@@ -333,25 +334,25 @@ fun MediaGalleryScreen(
                                     isRequestingDownload = false
                                     result.onSuccess { (requestId, status) ->
                                         downloadStatus = if (status == "pending") {
-                                            "Download request sent. Awaiting sender approval."
+                                            context.getString(com.freetime.app.R.string.prof_download_request_sent)
                                         } else if (status == "approved") {
-                                            "Download approved! You may now download and decrypt this media."
+                                            context.getString(com.freetime.app.R.string.prof_download_approved_message)
                                         } else {
-                                            "Request status: $status"
+                                            context.getString(com.freetime.app.R.string.prof_request_status, status)
                                         }
                                     }.onFailure {
-                                        downloadStatus = "Failed to request download: ${it.message}"
+                                        downloadStatus = context.getString(com.freetime.app.R.string.prof_download_request_failed, it.message ?: "")
                                     }
                                 }
                             }
                         },
                         enabled = !isRequestingDownload
                     ) {
-                        Text(if (isRequestingDownload) "Requesting..." else "Request Download")
+                        Text(if (isRequestingDownload) stringResource(com.freetime.app.R.string.prof_requesting) else stringResource(com.freetime.app.R.string.prof_request_download))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDownloadDialog = null; downloadStatus = null }) { Text("Cancel") }
+                    TextButton(onClick = { showDownloadDialog = null; downloadStatus = null }) { Text(stringResource(com.freetime.app.R.string.prof_cancel)) }
                 }
             )
         }
@@ -372,9 +373,9 @@ fun MediaGalleryScreen(
                 title = { Text("${showPreview?.name}") },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Text("Type: ${showPreview?.type}", fontSize = 12.sp, color = CyberpunkTheme.LightGray)
-                        Text("Size: ${showPreview?.size?.let { formatMediaFileSize(it) }}", fontSize = 12.sp, color = CyberpunkTheme.LightGray)
-                        Text("Date: ${showPreview?.date}", fontSize = 12.sp, color = CyberpunkTheme.LightGray)
+                        Text(stringResource(com.freetime.app.R.string.prof_media_type_label, showPreview?.type.orEmpty()), fontSize = 12.sp, color = CyberpunkTheme.LightGray)
+                        Text(stringResource(com.freetime.app.R.string.prof_media_size_label, showPreview?.size?.let { formatMediaFileSize(it) }.orEmpty()), fontSize = 12.sp, color = CyberpunkTheme.LightGray)
+                        Text(stringResource(com.freetime.app.R.string.prof_media_date_label, showPreview?.date.orEmpty()), fontSize = 12.sp, color = CyberpunkTheme.LightGray)
 
                         Spacer(Modifier.height(16.dp))
 
@@ -388,7 +389,7 @@ fun MediaGalleryScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.CheckCircle, null, tint = CyberpunkTheme.SuccessGreen, modifier = Modifier.size(20.dp))
-                                Text("Downloaded to gallery!", color = CyberpunkTheme.SuccessGreen, fontSize = 12.sp)
+                                Text(stringResource(com.freetime.app.R.string.prof_downloaded_gallery), color = CyberpunkTheme.SuccessGreen, fontSize = 12.sp)
                             }
                         } else if (downloadError != null) {
                             Row(
@@ -416,7 +417,7 @@ fun MediaGalleryScreen(
                                     strokeWidth = 2.dp,
                                     color = CyberpunkTheme.CyberCyan
                                 )
-                                Text("Decrypting and downloading...", color = CyberpunkTheme.CyberCyan, fontSize = 12.sp)
+                                Text(stringResource(com.freetime.app.R.string.prof_decrypting_downloading), color = CyberpunkTheme.CyberCyan, fontSize = 12.sp)
                             }
                         } else if (!showPreview!!.isApproved && !showPreview!!.isRequestingApproval) {
                             Row(
@@ -428,7 +429,7 @@ fun MediaGalleryScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Lock, null, tint = CyberpunkTheme.WarningOrange, modifier = Modifier.size(20.dp))
-                                Text("Request download permission first", color = CyberpunkTheme.WarningOrange, fontSize = 11.sp)
+                                Text(stringResource(com.freetime.app.R.string.prof_request_permission_first), color = CyberpunkTheme.WarningOrange, fontSize = 11.sp)
                             }
                         } else if (!showPreview!!.isApproved && showPreview!!.isRequestingApproval) {
                             Row(
@@ -440,7 +441,7 @@ fun MediaGalleryScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Schedule, null, tint = CyberpunkTheme.WarningOrange, modifier = Modifier.size(20.dp))
-                                Text("Your request is pending sender approval", color = CyberpunkTheme.WarningOrange, fontSize = 11.sp)
+                                Text(stringResource(com.freetime.app.R.string.prof_request_pending_approval), color = CyberpunkTheme.WarningOrange, fontSize = 11.sp)
                             }
                         } else {
                             Row(
@@ -452,7 +453,7 @@ fun MediaGalleryScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.CheckCircle, null, tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(20.dp))
-                                Text("Download approved by sender", color = CyberpunkTheme.CyberCyan, fontSize = 11.sp)
+                                Text(stringResource(com.freetime.app.R.string.prof_download_approved_sender), color = CyberpunkTheme.CyberCyan, fontSize = 11.sp)
                             }
                         }
                     }
@@ -472,7 +473,7 @@ fun MediaGalleryScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Close")
+                            Text(stringResource(com.freetime.app.R.string.prof_close))
                         }
 
                         if (showPreview!!.isApproved && !downloadSuccess) {
@@ -492,11 +493,11 @@ fun MediaGalleryScreen(
                                             result.onSuccess {
                                                 downloadSuccess = true
                                             }.onFailure { error ->
-                                                downloadError = error.message ?: "Download failed"
+                                                downloadError = error.message ?: context.getString(com.freetime.app.R.string.prof_download_failed)
                                             }
                                         } catch (e: Exception) {
                                             isDownloading = false
-                                            downloadError = e.message ?: "Download failed"
+                                            downloadError = e.message ?: context.getString(com.freetime.app.R.string.prof_download_failed)
                                         }
                                     }
                                 },
@@ -507,7 +508,7 @@ fun MediaGalleryScreen(
                                 )
                             ) {
                                 Text(
-                                    if (isDownloading) "Downloading..." else "Download to Gallery",
+                                    if (isDownloading) stringResource(com.freetime.app.R.string.prof_downloading) else stringResource(com.freetime.app.R.string.prof_download_to_gallery),
                                     color = CyberpunkTheme.Black
                                 )
                             }
@@ -519,7 +520,7 @@ fun MediaGalleryScreen(
                                     containerColor = CyberpunkTheme.PrimaryPurple
                                 )
                             ) {
-                                Text("Request Permission")
+                                Text(stringResource(com.freetime.app.R.string.prof_request_permission))
                             }
                         }
                     }
@@ -536,7 +537,7 @@ fun MediaGalleryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Download Requests (${pendingRequests.size})", fontWeight = FontWeight.Bold)
+                        Text(stringResource(com.freetime.app.R.string.prof_download_requests_count, pendingRequests.size), fontWeight = FontWeight.Bold)
                         IconButton(
                             onClick = {
                                 isLoadingRequests = true
@@ -564,10 +565,10 @@ fun MediaGalleryScreen(
                         ) {
                             CircularProgressIndicator(color = CyberpunkTheme.PrimaryPurple)
                             Spacer(Modifier.height(8.dp))
-                            Text("Loading requests...", color = CyberpunkTheme.LightGray)
+                            Text(stringResource(com.freetime.app.R.string.prof_loading_requests), color = CyberpunkTheme.LightGray)
                         }
                     } else if (pendingRequests.isEmpty()) {
-                        Text("No pending download requests", color = CyberpunkTheme.LightGray)
+                        Text(stringResource(com.freetime.app.R.string.prof_no_pending_requests), color = CyberpunkTheme.LightGray)
                     } else {
                         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                             pendingRequests.forEach { request ->
@@ -581,7 +582,7 @@ fun MediaGalleryScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            request.requesterName ?: "User",
+                                            request.requesterName ?: stringResource(com.freetime.app.R.string.prof_user),
                                             color = CyberpunkTheme.White,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold
@@ -592,7 +593,7 @@ fun MediaGalleryScreen(
                                             fontSize = 11.sp
                                         )
                                         Text(
-                                            "Requested: ${request.requestedAt.split("T")[0]}",
+                                            stringResource(com.freetime.app.R.string.prof_requested_at, request.requestedAt.split('T')[0]),
                                             color = CyberpunkTheme.LightGray.copy(alpha = 0.6f),
                                             fontSize = 9.sp
                                         )
@@ -633,7 +634,7 @@ fun MediaGalleryScreen(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showPendingRequests = false }) { Text("Close") }
+                    TextButton(onClick = { showPendingRequests = false }) { Text(stringResource(com.freetime.app.R.string.prof_close)) }
                 }
             )
         }
@@ -641,8 +642,8 @@ fun MediaGalleryScreen(
         if (showApprovalDialog != null) {
             AlertDialog(
                 onDismissRequest = { showApprovalDialog = null },
-                title = { Text("Confirm Approval") },
-                text = { Text("Allow this user to download and decrypt this media?") },
+                title = { Text(stringResource(com.freetime.app.R.string.prof_confirm_approval)) },
+                text = { Text(stringResource(com.freetime.app.R.string.prof_confirm_approval_message)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -653,11 +654,11 @@ fun MediaGalleryScreen(
                             }
                         }
                     ) {
-                        Text("Approve")
+                        Text(stringResource(com.freetime.app.R.string.prof_approve))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showApprovalDialog = null }) { Text("Cancel") }
+                    TextButton(onClick = { showApprovalDialog = null }) { Text(stringResource(com.freetime.app.R.string.prof_cancel)) }
                 }
             )
         }
@@ -665,21 +666,21 @@ fun MediaGalleryScreen(
         if (showInfoDialog != null) {
             AlertDialog(
                 onDismissRequest = { showInfoDialog = null },
-                title = { Text("Media Info") },
+                title = { Text(stringResource(com.freetime.app.R.string.prof_media_info)) },
                 text = {
                     Column {
-                        Text("Name: ${showInfoDialog?.name}")
-                        Text("Type: ${showInfoDialog?.type}")
-                        Text("Size: ${showInfoDialog?.size?.let { formatMediaFileSize(it) }}")
-                        Text("Date: ${showInfoDialog?.date}")
+                        Text(stringResource(com.freetime.app.R.string.prof_media_name_label, showInfoDialog?.name.orEmpty()))
+                        Text(stringResource(com.freetime.app.R.string.prof_media_type_label, showInfoDialog?.type.orEmpty()))
+                        Text(stringResource(com.freetime.app.R.string.prof_media_size_label, showInfoDialog?.size?.let { formatMediaFileSize(it) }.orEmpty()))
+                        Text(stringResource(com.freetime.app.R.string.prof_media_date_label, showInfoDialog?.date.orEmpty()))
                         if (showInfoDialog?.type == "video") {
-                            Text("Duration: ${showInfoDialog?.duration}")
+                            Text(stringResource(com.freetime.app.R.string.prof_media_duration_label, showInfoDialog?.duration.orEmpty()))
                         }
-                        Text("ID: ${showInfoDialog?.id}")
+                        Text(stringResource(com.freetime.app.R.string.prof_media_id_label, showInfoDialog?.id.orEmpty()))
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showInfoDialog = null }) { Text("OK") }
+                    TextButton(onClick = { showInfoDialog = null }) { Text(stringResource(com.freetime.app.R.string.prof_ok)) }
                 }
             )
         }
@@ -721,7 +722,7 @@ fun MediaGalleryHeader(
         }
 
         Text(
-            if (selectedCount > 0) "Select Media ($selectedCount)" else "Gallery",
+            if (selectedCount > 0) stringResource(com.freetime.app.R.string.prof_select_media_count, selectedCount) else stringResource(com.freetime.app.R.string.prof_gallery),
             style = MaterialTheme.typography.titleLarge,
             color = CyberpunkTheme.White,
             fontWeight = FontWeight.Bold
@@ -752,7 +753,7 @@ fun MediaGalleryHeader(
                 ) {
                     Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Send", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(com.freetime.app.R.string.prof_send), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -783,7 +784,7 @@ fun MediaFilterTabs(
                 modifier = Modifier.height(32.dp)
             ) {
                 Text(
-                    filter.replaceFirstChar { it.uppercase() },
+                    when (filter) { "all" -> stringResource(com.freetime.app.R.string.prof_filter_all); "image" -> stringResource(com.freetime.app.R.string.prof_filter_image); "video" -> stringResource(com.freetime.app.R.string.prof_filter_video); "document" -> stringResource(com.freetime.app.R.string.prof_filter_document); else -> filter.replaceFirstChar { it.uppercase() } },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )

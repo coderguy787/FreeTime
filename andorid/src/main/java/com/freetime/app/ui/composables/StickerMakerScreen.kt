@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -350,7 +351,7 @@ private fun StickerCropEditor(
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Crop source",
+                contentDescription = stringResource(com.freetime.app.R.string.prof_crop_source),
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Fit
             )
@@ -504,7 +505,7 @@ private fun StickerCropEditor(
             }
         } else {
             Text(
-                "Add a sticker from your gallery to start cropping",
+                stringResource(com.freetime.app.R.string.prof_crop_empty_hint),
                 color = MakerMuted,
                 fontSize = 15.sp,
                 modifier = Modifier.padding(32.dp)
@@ -613,7 +614,7 @@ fun StickerMakerScreen(
     fun addStickerText() {
         val value = textDraft.trim()
         if (value.isEmpty()) {
-            error = "Type some text first"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_type_text_first)
             showDetails = true
             return
         }
@@ -677,13 +678,13 @@ fun StickerMakerScreen(
         if (newDrafts.isEmpty()) return
         val room = MAX_MAKER_STICKERS - totalCount
         if (room <= 0) {
-            error = "A pack can contain at most $MAX_MAKER_STICKERS stickers"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_pack_max, MAX_MAKER_STICKERS)
             return
         }
         val accepted = newDrafts.take(room)
         drafts = drafts + accepted
         selectedId = accepted.last().id
-        if (newDrafts.size > accepted.size) error = "Only $MAX_MAKER_STICKERS stickers fit in one pack"
+        if (newDrafts.size > accepted.size) error = context.getString(com.freetime.app.R.string.prof_sticker_pack_only_fit, MAX_MAKER_STICKERS)
     }
 
     fun addImages(uris: List<Uri>) {
@@ -702,12 +703,12 @@ fun StickerMakerScreen(
             }
             if (bytes == null || bytes.isEmpty()) continue
             if (bytes.size > MAX_MAKER_STICKER_BYTES) {
-                error = "$name is larger than 5 MB"
+                error = context.getString(com.freetime.app.R.string.prof_sticker_file_too_large, name)
                 continue
             }
             found.add(DraftSticker(sourceBytes = bytes, sourceName = name, sourceMime = mime))
         }
-        if (found.isEmpty() && error == null) error = "Choose PNG, WebP, JPEG or GIF images"
+        if (found.isEmpty() && error == null) error = context.getString(com.freetime.app.R.string.prof_sticker_choose_formats)
         appendDrafts(found)
         if (found.size == 1) step = MakerStep.CROP
     }
@@ -746,10 +747,10 @@ fun StickerMakerScreen(
                     }
                 }
             }
-            if (newDrafts.isEmpty()) error = "No supported sticker images were found in that ZIP"
+            if (newDrafts.isEmpty()) error = context.getString(com.freetime.app.R.string.prof_sticker_zip_empty)
             else appendDrafts(newDrafts)
         } catch (e: Exception) {
-            error = "Could not read that ZIP: ${e.message}"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_zip_read_error, e.message ?: "")
         }
     }
 
@@ -797,10 +798,10 @@ fun StickerMakerScreen(
 
         try {
             walk(treeUri, DocumentsContract.getTreeDocumentId(treeUri), 0)
-            if (found.isEmpty()) error = "No supported sticker images were found in that folder"
+            if (found.isEmpty()) error = context.getString(com.freetime.app.R.string.prof_sticker_folder_empty)
             else appendDrafts(found)
         } catch (e: Exception) {
-            error = "Could not read that folder: ${e.message}"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_folder_read_error, e.message ?: "")
         }
     }
 
@@ -830,7 +831,7 @@ fun StickerMakerScreen(
         if (busy) return
         error = null
         busy = true
-        progress = "Removing sticker..."
+        progress = context.getString(com.freetime.app.R.string.prof_sticker_removing)
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -842,9 +843,9 @@ fun StickerMakerScreen(
                         FreeTimeApiService(context).getStickerPack(targetPackId, authToken)
                     }
                     refreshed.onSuccess { existingPack = it }
-                    Toast.makeText(context, "Sticker removed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.prof_sticker_removed), Toast.LENGTH_SHORT).show()
                 }.onFailure { failure ->
-                    error = failure.message ?: "Could not remove that sticker"
+                    error = failure.message ?: context.getString(com.freetime.app.R.string.prof_sticker_remove_failed)
                 }
             } finally {
                 busy = false
@@ -868,7 +869,7 @@ fun StickerMakerScreen(
         }
         val tooLarge = prepared.firstOrNull { it.data.size > MAX_MAKER_STICKER_BYTES }
         if (tooLarge != null) {
-            error = "One sticker is larger than 5 MB after editing"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_too_large_after_edit)
             return emptyList()
         }
         return prepared
@@ -878,7 +879,7 @@ fun StickerMakerScreen(
         error = null
         if (busy) return
         if (authToken.isBlank()) {
-            error = "Sign in to save a sticker pack"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_sign_in_save)
             return
         }
         if (isEditMode) {
@@ -893,7 +894,7 @@ fun StickerMakerScreen(
                             failed = true
                         } else {
                             for ((index, image) in prepared.withIndex()) {
-                                progress = "Adding sticker ${index + 1} of ${prepared.size}"
+                                progress = context.getString(com.freetime.app.R.string.prof_sticker_adding_progress, index + 1, prepared.size)
                                 val result = withContext(Dispatchers.IO) {
                                     FreeTimeApiService(context).uploadSticker(
                                         stickerData = image.data,
@@ -907,7 +908,7 @@ fun StickerMakerScreen(
                                 }
                                 if (result.isFailure) {
                                     error = result.exceptionOrNull()?.message
-                                        ?: "Could not upload sticker ${index + 1}"
+                                        ?: context.getString(com.freetime.app.R.string.prof_sticker_upload_failed_one, index + 1)
                                     failed = true
                                     break
                                 }
@@ -915,17 +916,17 @@ fun StickerMakerScreen(
                         }
                     }
                     if (failed) return@launch
-                    progress = "Updating pack..."
+                    progress = context.getString(com.freetime.app.R.string.prof_sticker_updating_pack)
                     withContext(Dispatchers.IO) {
                         FreeTimeApiService(context).getStickerPack(targetPackId, authToken)
                     }.onSuccess { loaded ->
                         existingPack = loaded
                         removedIds = emptySet()
                     }
-                    Toast.makeText(context, "Pack updated", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.prof_pack_updated), Toast.LENGTH_SHORT).show()
                     onSaved(targetPackId)
                 } catch (e: Exception) {
-                    error = e.message ?: "Could not save the pack"
+                    error = e.message ?: context.getString(com.freetime.app.R.string.prof_sticker_pack_save_failed)
                 } finally {
                     busy = false
                     progress = ""
@@ -933,14 +934,14 @@ fun StickerMakerScreen(
             }
         } else {
             when {
-                drafts.size < 2 -> error = "Add at least two stickers"
-                packName.isBlank() -> error = "Give the pack a name"
+                drafts.size < 2 -> error = context.getString(com.freetime.app.R.string.prof_sticker_add_at_least_two)
+                packName.isBlank() -> error = context.getString(com.freetime.app.R.string.prof_sticker_give_name)
                 else -> {
                     val prepared = preparedDrafts()
                     if (prepared.isEmpty()) return
                     scope.launch {
                         busy = true
-                        progress = "Creating pack..."
+                        progress = context.getString(com.freetime.app.R.string.prof_sticker_creating_pack)
                         try {
                             val result = withContext(Dispatchers.IO) {
                                 FreeTimeApiService(context).uploadStickerPack(
@@ -951,13 +952,13 @@ fun StickerMakerScreen(
                                 )
                             }
                             result.onSuccess { created ->
-                                Toast.makeText(context, "Sticker pack created", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.prof_sticker_pack_created), Toast.LENGTH_SHORT).show()
                                 onSaved(created.id)
                             }.onFailure { failure ->
-                                error = failure.message ?: "Could not create the pack"
+                                error = failure.message ?: context.getString(com.freetime.app.R.string.prof_sticker_pack_create_failed)
                             }
                         } catch (e: Exception) {
-                            error = e.message ?: "Could not create the pack"
+                            error = e.message ?: context.getString(com.freetime.app.R.string.prof_sticker_pack_create_failed)
                         } finally {
                             busy = false
                             progress = ""
@@ -974,7 +975,7 @@ fun StickerMakerScreen(
     LaunchedEffect(step, authToken) {
         if (step != MakerStep.PACKS) return@LaunchedEffect
         if (authToken.isBlank()) {
-            error = "Sign in to see your sticker packs"
+            error = context.getString(com.freetime.app.R.string.prof_sticker_sign_in_packs)
             return@LaunchedEffect
         }
         loadingPacks = true
@@ -984,7 +985,7 @@ fun StickerMakerScreen(
         result.onSuccess { packs ->
             ownedPacks = packs.filter(::isOwnPack)
         }.onFailure { failure ->
-            error = failure.message ?: "Could not load your sticker packs"
+            error = failure.message ?: context.getString(com.freetime.app.R.string.prof_sticker_packs_load_failed)
         }
         loadingPacks = false
     }
@@ -1005,7 +1006,7 @@ fun StickerMakerScreen(
             description = loaded.description
             removedIds = emptySet()
         }.onFailure { failure ->
-            error = failure.message ?: "Could not load sticker pack"
+            error = failure.message ?: context.getString(com.freetime.app.R.string.prof_sticker_pack_load_failed)
         }
         loadingExisting = false
     }
@@ -1282,6 +1283,7 @@ fun StickerMakerScreen(
 
     @Composable
     fun PackHome() {
+        val untitledPack = stringResource(com.freetime.app.R.string.prof_sticker_untitled_pack)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1308,18 +1310,18 @@ fun StickerMakerScreen(
                     }
                     Spacer(Modifier.width(18.dp))
                     Column {
-                        Text("Create a new pack", color = CyberpunkTheme.LightGray, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(com.freetime.app.R.string.prof_sticker_create_new_pack), color = CyberpunkTheme.LightGray, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
-                        Text("Turn your photos into stickers", color = CyberpunkTheme.LightGray.copy(alpha = 0.9f), fontSize = 13.sp)
+                        Text(stringResource(com.freetime.app.R.string.prof_sticker_create_subtitle), color = CyberpunkTheme.LightGray.copy(alpha = 0.9f), fontSize = 13.sp)
                         Spacer(Modifier.height(14.dp))
-                        Text("GET STARTED  →", color = MakerAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(com.freetime.app.R.string.prof_sticker_get_started), color = MakerAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("My packs", color = MakerText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(com.freetime.app.R.string.prof_sticker_my_packs), color = MakerText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Text("${ownedPacks.size}", color = MakerMuted, fontSize = 13.sp)
             }
@@ -1345,10 +1347,10 @@ fun StickerMakerScreen(
                     ) {
                         Icon(Icons.Filled.PhotoLibrary, contentDescription = null, tint = MakerPrimary, modifier = Modifier.size(38.dp))
                         Spacer(Modifier.height(10.dp))
-                        Text("No packs yet", color = MakerText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(com.freetime.app.R.string.prof_sticker_no_packs), color = MakerText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Tap “Create a new pack” to make your first one.",
+                            stringResource(com.freetime.app.R.string.prof_sticker_no_packs_hint),
                             color = MakerMuted,
                             fontSize = 13.sp
                         )
@@ -1388,7 +1390,7 @@ fun StickerMakerScreen(
                                 }
                                 Column(Modifier.padding(12.dp)) {
                                     Text(
-                                        pack.name.ifBlank { "Untitled pack" },
+                                        pack.name.ifBlank { untitledPack },
                                         color = MakerText,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -1397,7 +1399,7 @@ fun StickerMakerScreen(
                                     )
                                     Spacer(Modifier.height(3.dp))
                                     Text(
-                                        "${pack.stickers.size} stickers",
+                                        stringResource(com.freetime.app.R.string.prof_sticker_count_label, pack.stickers.size),
                                         color = MakerMuted,
                                         fontSize = 12.sp
                                     )
@@ -1464,7 +1466,7 @@ fun StickerMakerScreen(
                         OutlinedTextField(
                             value = packName,
                             onValueChange = { packName = it.take(40) },
-                            label = { Text("Pack name") },
+                            label = { Text(stringResource(com.freetime.app.R.string.prof_sticker_pack_name_label)) },
                             singleLine = true,
                             enabled = !busy && !isEditMode,
                             readOnly = isEditMode,
@@ -1475,7 +1477,7 @@ fun StickerMakerScreen(
                         OutlinedTextField(
                             value = description,
                             onValueChange = { description = it.take(80) },
-                            label = { Text("Author or description (optional)") },
+                            label = { Text(stringResource(com.freetime.app.R.string.prof_sticker_description_label)) },
                             singleLine = true,
                             enabled = !busy,
                             textStyle = TextStyle(fontSize = 13.sp, color = MakerText),
@@ -1490,7 +1492,7 @@ fun StickerMakerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Stickers  $totalCount / $MAX_MAKER_STICKERS",
+                    stringResource(com.freetime.app.R.string.prof_sticker_count_total, totalCount, MAX_MAKER_STICKERS),
                     color = MakerText,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -1499,7 +1501,7 @@ fun StickerMakerScreen(
                 TextButton(
                     onClick = { showSourceSheet = true },
                     enabled = !busy && canAddMore
-                ) { Text("Add more", color = MakerPrimary, fontSize = 14.sp) }
+                ) { Text(stringResource(com.freetime.app.R.string.prof_add_more), color = MakerPrimary, fontSize = 14.sp) }
             }
 
             if (loadingExisting) {
@@ -1509,7 +1511,7 @@ fun StickerMakerScreen(
                 ) {
                     CircularProgressIndicator(color = MakerPrimary, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text("Loading pack...", color = MakerMuted, fontSize = 12.sp)
+                    Text(stringResource(com.freetime.app.R.string.prof_sticker_loading_pack), color = MakerMuted, fontSize = 12.sp)
                 }
             }
 
@@ -1548,7 +1550,7 @@ fun StickerMakerScreen(
                                         enabled = !busy,
                                         modifier = Modifier.size(30.dp)
                                     ) {
-                                        Icon(Icons.Filled.Delete, contentDescription = "Remove sticker", tint = CyberpunkTheme.ErrorRed, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(com.freetime.app.R.string.prof_sticker_remove_sticker_cd), tint = CyberpunkTheme.ErrorRed, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -1576,12 +1578,12 @@ fun StickerMakerScreen(
                                         onClick = { openCrop(draft.id) },
                                         enabled = !busy,
                                         modifier = Modifier.size(28.dp)
-                                    ) { Icon(Icons.Filled.Crop, contentDescription = "Edit crop", tint = MakerPrimary, modifier = Modifier.size(15.dp)) }
+                                    ) { Icon(Icons.Filled.Crop, contentDescription = stringResource(com.freetime.app.R.string.prof_edit_crop), tint = MakerPrimary, modifier = Modifier.size(15.dp)) }
                                     IconButton(
                                         onClick = { removeDraft(draft.id) },
                                         enabled = !busy,
                                         modifier = Modifier.size(28.dp)
-                                    ) { Icon(Icons.Filled.Delete, contentDescription = "Remove draft", tint = CyberpunkTheme.ErrorRed, modifier = Modifier.size(15.dp)) }
+                                    ) { Icon(Icons.Filled.Delete, contentDescription = stringResource(com.freetime.app.R.string.prof_remove_draft), tint = CyberpunkTheme.ErrorRed, modifier = Modifier.size(15.dp)) }
                                 }
                             }
                         }
@@ -1607,8 +1609,8 @@ fun StickerMakerScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Add sticker", tint = MakerPrimary, modifier = Modifier.size(34.dp))
-                                    Text("Add", color = MakerPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Icon(Icons.Filled.Add, contentDescription = stringResource(com.freetime.app.R.string.prof_add_sticker_cd), tint = MakerPrimary, modifier = Modifier.size(34.dp))
+                                    Text(stringResource(com.freetime.app.R.string.prof_add), color = MakerPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -1627,7 +1629,7 @@ fun StickerMakerScreen(
                         Spacer(Modifier.height(4.dp))
                     }
                     MakerButton(
-                        text = if (busy) "Please wait..." else if (isEditMode) "Save changes" else "Publish pack",
+                        text = if (busy) stringResource(com.freetime.app.R.string.prof_please_wait) else if (isEditMode) stringResource(com.freetime.app.R.string.prof_save_changes) else stringResource(com.freetime.app.R.string.prof_publish_pack),
                         onClick = { save() },
                         enabled = canSave,
                         modifier = Modifier.fillMaxWidth(),
@@ -1696,9 +1698,9 @@ fun StickerMakerScreen(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             when (mode) {
-                                StickerCanvasView.TextStyleMode.OUTLINE -> "Outline"
-                                StickerCanvasView.TextStyleMode.SOLID_PILL -> "Solid"
-                                StickerCanvasView.TextStyleMode.TRANSLUCENT_PILL -> "Translucent"
+                                StickerCanvasView.TextStyleMode.OUTLINE -> stringResource(com.freetime.app.R.string.prof_text_style_outline)
+                                StickerCanvasView.TextStyleMode.SOLID_PILL -> stringResource(com.freetime.app.R.string.prof_text_style_solid)
+                                StickerCanvasView.TextStyleMode.TRANSLUCENT_PILL -> stringResource(com.freetime.app.R.string.prof_text_style_translucent)
                             },
                             fontSize = 12.sp
                         )
@@ -1707,7 +1709,7 @@ fun StickerMakerScreen(
                         onClick = { if (text.isNotBlank()) onDone(text, selectedColor, mode) else onDismiss() },
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MakerPrimary)
-                    ) { Text("Done", fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(com.freetime.app.R.string.prof_done), fontWeight = FontWeight.Bold) }
                 }
 
                 // Centered text input with live preview
@@ -1754,7 +1756,7 @@ fun StickerMakerScreen(
                                 decorationBox = { inner ->
                                     if (text.isEmpty()) {
                                         Text(
-                                            "Type text",
+                                            stringResource(com.freetime.app.R.string.prof_sticker_type_text),
                                             color = previewTextColor.copy(alpha = 0.6f),
                                             fontSize = 34.sp,
                                             fontWeight = FontWeight.Bold,
@@ -1826,7 +1828,7 @@ fun StickerMakerScreen(
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@rememberLauncherForActivityResult
                 canvasRef.value?.addImageLayer(bmp)
             } catch (_: Exception) {
-                error = "Could not load image"
+                error = context.getString(com.freetime.app.R.string.prof_sticker_image_load_failed)
             }
         }
 
@@ -1886,7 +1888,7 @@ fun StickerMakerScreen(
                 }
 
                 Text(
-                    "Drag to move. Drag a corner handle to resize/rotate. Double-tap text to edit.",
+                    stringResource(com.freetime.app.R.string.prof_sticker_crop_hint),
                     color = MakerMuted,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
@@ -1915,7 +1917,7 @@ fun StickerMakerScreen(
                             ) {
                                 Icon(Icons.Filled.TextFields, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Add Text", fontSize = 13.sp)
+                                Text(stringResource(com.freetime.app.R.string.prof_add_text), fontSize = 13.sp)
                             }
                             Button(
                                 onClick = { addImageLauncher.launch("image/*") },
@@ -1924,7 +1926,7 @@ fun StickerMakerScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.DarkGray, contentColor = MakerText)
                             ) {
-                                Icon(Icons.Filled.PhotoLibrary, contentDescription = "Add image", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.PhotoLibrary, contentDescription = stringResource(com.freetime.app.R.string.prof_add_image_cd), modifier = Modifier.size(18.dp))
                             }
                             Button(
                                 onClick = { canvasRef.value?.deleteActiveLayer() },
@@ -1933,7 +1935,7 @@ fun StickerMakerScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.DarkGray, contentColor = MakerText)
                             ) {
-                                Icon(Icons.Filled.Delete, contentDescription = "Delete selected", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.Delete, contentDescription = stringResource(com.freetime.app.R.string.prof_delete_selected_cd), modifier = Modifier.size(18.dp))
                             }
                         }
                         Row(
@@ -1945,9 +1947,9 @@ fun StickerMakerScreen(
                                 modifier = Modifier.heightIn(min = 52.dp).weight(1f),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.DarkGray, contentColor = MakerText)
-                            ) { Text("Cancel", fontSize = 14.sp) }
+                            ) { Text(stringResource(com.freetime.app.R.string.prof_cancel), fontSize = 14.sp) }
                             MakerButton(
-                                text = if (selectedIndex >= 0 && selectedIndex < drafts.size - 1) "Done · Next" else "Done",
+                                text = if (selectedIndex >= 0 && selectedIndex < drafts.size - 1) stringResource(com.freetime.app.R.string.prof_done_next) else stringResource(com.freetime.app.R.string.prof_done),
                                 onClick = {
                                     val next = drafts.getOrNull(selectedIndex + 1)
                                     if (next != null && selectedIndex < drafts.size - 1) exportAndClose(next) else exportAndClose(null)
@@ -1995,9 +1997,9 @@ fun StickerMakerScreen(
                 title = {
                     Text(
                         when (step) {
-                            MakerStep.PACKS -> "Sticker Maker"
-                            MakerStep.PACK -> if (isEditMode) "Edit pack" else "New pack"
-                            MakerStep.CROP -> "Cut sticker"
+                            MakerStep.PACKS -> stringResource(com.freetime.app.R.string.prof_sticker_maker_title)
+                            MakerStep.PACK -> if (isEditMode) stringResource(com.freetime.app.R.string.prof_sticker_edit_pack) else stringResource(com.freetime.app.R.string.prof_sticker_new_pack)
+                            MakerStep.CROP -> stringResource(com.freetime.app.R.string.prof_sticker_cut_sticker)
                         },
                         color = CyberpunkTheme.LightGray,
                         fontSize = 19.sp,
@@ -2015,13 +2017,13 @@ fun StickerMakerScreen(
                         },
                         enabled = !busy
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CyberpunkTheme.LightGray)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(com.freetime.app.R.string.prof_back), tint = CyberpunkTheme.LightGray)
                     }
                 },
                 actions = {
                     if (step == MakerStep.PACK && !returnToPacks) {
                         TextButton(onClick = { returnToPacks = true; step = MakerStep.PACKS }) {
-                            Text("My packs", color = CyberpunkTheme.LightGray, fontSize = 13.sp)
+                            Text(stringResource(com.freetime.app.R.string.prof_sticker_my_packs), color = CyberpunkTheme.LightGray, fontSize = 13.sp)
                         }
                     }
                 },
@@ -2051,29 +2053,29 @@ fun StickerMakerScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Text("Add stickers", color = MakerText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(com.freetime.app.R.string.prof_add_stickers_sheet_title), color = MakerText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Choose images from your gallery, a ZIP archive or a folder.",
+                    stringResource(com.freetime.app.R.string.prof_add_stickers_sheet_subtitle),
                     color = MakerMuted,
                     fontSize = 12.sp
                 )
                 Spacer(Modifier.height(10.dp))
                 MakerSourceRow(
                     icon = Icons.Filled.PhotoLibrary,
-                    title = "Gallery",
-                    subtitle = "Pick one or more photos"
+                    title = stringResource(com.freetime.app.R.string.prof_source_gallery),
+                    subtitle = stringResource(com.freetime.app.R.string.prof_source_gallery_subtitle)
                 ) { imageLauncher.launch("image/*") }
                 HorizontalDivider(color = CyberpunkTheme.DarkGray)
                 MakerSourceRow(
                     icon = Icons.Filled.Folder,
-                    title = "ZIP archive",
-                    subtitle = "Import a folder of stickers as a ZIP"
+                    title = stringResource(com.freetime.app.R.string.prof_source_zip),
+                    subtitle = stringResource(com.freetime.app.R.string.prof_source_zip_subtitle)
                 ) { zipLauncher.launch("application/zip") }
                 HorizontalDivider(color = CyberpunkTheme.DarkGray)
                 MakerSourceRow(
                     icon = Icons.Filled.FolderOpen,
-                    title = "Folder",
-                    subtitle = "Import images from a device folder"
+                    title = stringResource(com.freetime.app.R.string.prof_source_folder),
+                    subtitle = stringResource(com.freetime.app.R.string.prof_source_folder_subtitle)
                 ) { folderLauncher.launch(null) }
                 Spacer(Modifier.height(8.dp))
             }

@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -114,7 +115,7 @@ fun SearchFriendsScreen(
             sentRequests = sentRequests - data.senderId
             sentRequestIds = sentRequestIds - data.senderId
             undoTimers = undoTimers - data.senderId
-            errorMessage = " Friend request rejected"
+            errorMessage = context.getString(com.freetime.app.R.string.home_friend_request_rejected_status)
         }
         override fun onFriendRequestAutoAccepted(data: com.freetime.app.services.WebSocketManager.FriendRequestAutoAcceptedData) {}
         override fun onFriendAdded(data: com.freetime.app.services.WebSocketManager.FriendAddedData) {
@@ -234,7 +235,7 @@ fun SearchFriendsScreen(
                     }
                     result.onFailure { error ->
                         android.util.Log.e("FREETIME_SEARCH", "SearchFriendsScreen: Search error: ${error.message}")
-                        errorMessage = "Search failed: ${error.message ?: "Unknown error"}"
+                        errorMessage = context.getString(com.freetime.app.R.string.home_search_failed_format, error.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                         searchResults = emptyList()
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -242,7 +243,7 @@ fun SearchFriendsScreen(
                     throw e
                 } catch (e: Exception) {
                     android.util.Log.e("FREETIME_SEARCH", "SearchFriendsScreen: Exception: ${e.message}", e)
-                    errorMessage = "Error: ${e.message ?: "Unknown error"}"
+                    errorMessage = context.getString(com.freetime.app.R.string.home_error_format, e.message ?: context.getString(com.freetime.app.R.string.home_unknown_error))
                     searchResults = emptyList()
                 } finally {
                     isSearching = false
@@ -269,7 +270,7 @@ fun SearchFriendsScreen(
         if (validRequests.size >= MAX_REQUESTS_PER_WINDOW) {
             val oldestRequest = validRequests.first()
             val remainingTime = (oldestRequest + COOLDOWN_DURATION_MS - now) / 1000
-            errorMessage = " Rate limit active! You've sent 3 requests. Please wait ${remainingTime}s before sending more."
+            errorMessage = context.getString(com.freetime.app.R.string.home_rate_limit_active_format, remainingTime)
             android.util.Log.d("FREETIME_SEARCH", "SearchFriendsScreen: RATE LIMIT BLOCKED - 3 requests in window, ${remainingTime}s remaining")
         } else {
             lastRequestTimestamps = validRequests + now
@@ -314,10 +315,10 @@ fun SearchFriendsScreen(
                             if (recentCount >= MAX_REQUESTS_PER_WINDOW) {
                                 val oldestTs = lastRequestTimestamps.minOrNull() ?: now
                                 val waitTime = (oldestTs + COOLDOWN_DURATION_MS - System.currentTimeMillis()) / 1000
-                                errorMessage = " Request sent! You've reached 3 requests. Wait ${waitTime}s before sending more."
+                                errorMessage = context.getString(com.freetime.app.R.string.home_request_sent_limit_format, waitTime)
                                 android.util.Log.d("FREETIME_SEARCH", "SearchFriendsScreen: LIMIT REACHED - ${recentCount}/3 requests, ${waitTime}s cooldown")
                             } else {
-                                errorMessage = " Request sent! You can send ${MAX_REQUESTS_PER_WINDOW - recentCount} more requests."
+                                errorMessage = context.getString(com.freetime.app.R.string.home_request_sent_can_send_format, MAX_REQUESTS_PER_WINDOW - recentCount)
                                 android.util.Log.d("FREETIME_SEARCH", "SearchFriendsScreen: Request ${recentCount}/$MAX_REQUESTS_PER_WINDOW - Can send ${MAX_REQUESTS_PER_WINDOW - recentCount} more")
                             }
                             onFriendAdded(userId)
@@ -329,22 +330,22 @@ fun SearchFriendsScreen(
 
                         val userMessage = when {
                             error.message?.contains("already exists", ignoreCase = true) == true ->
-                                " Request already pending with this user - check your pending requests"
+                                context.getString(com.freetime.app.R.string.home_request_already_pending)
                             error.message?.contains("Already friends", ignoreCase = true) == true ->
-                                " You're already friends with this user!"
+                                context.getString(com.freetime.app.R.string.home_already_friends_with_user)
                             error.message?.contains("not found", ignoreCase = true) == true ->
-                                " User not found - they may have deleted their account"
+                                context.getString(com.freetime.app.R.string.home_user_not_found_maybe_deleted)
                             else ->
-                                " ${error.message ?: "Failed to send request"}"
+                                context.getString(com.freetime.app.R.string.home_space_message_format, error.message ?: context.getString(com.freetime.app.R.string.home_failed_to_send_request))
                         }
 
-                        errorMessage = "$userMessage (Attempt ${recentCount}/$MAX_REQUESTS_PER_WINDOW)"
+                        errorMessage = context.getString(com.freetime.app.R.string.home_attempt_format, userMessage, recentCount, MAX_REQUESTS_PER_WINDOW)
                         android.util.Log.d("FREETIME_SEARCH", "SearchFriendsScreen: Failed attempt counted - ${recentCount}/$MAX_REQUESTS_PER_WINDOW in window")
                     }
                 } catch (e: Exception) {
                     android.util.Log.e("FREETIME_SEARCH", "SearchFriendsScreen: Exception: ${e.message}", e)
                     val recentCount = lastRequestTimestamps.filter { ts -> (System.currentTimeMillis() - ts) < COOLDOWN_DURATION_MS }.size
-                    errorMessage = " Error: ${e.message ?: "Unknown error"} (Attempt ${recentCount}/$MAX_REQUESTS_PER_WINDOW)"
+                    errorMessage = context.getString(com.freetime.app.R.string.home_error_attempt_format, e.message ?: context.getString(com.freetime.app.R.string.home_unknown_error), recentCount, MAX_REQUESTS_PER_WINDOW)
                 } finally {
                     loadingStates = loadingStates + (userId to false)
                 }
@@ -364,7 +365,7 @@ fun SearchFriendsScreen(
                     }
                     result.onFailure { error ->
                         android.util.Log.e("FREETIME_SEARCH", "Server cancel failed for request $requestId: ${error.message}")
-                        errorMessage = " Could not cancel on server"
+                        errorMessage = context.getString(com.freetime.app.R.string.home_could_not_cancel_on_server)
                     }
                 } catch (e: Exception) {
                     android.util.Log.e("FREETIME_SEARCH", "Exception cancelling request: ${e.message}")
@@ -376,7 +377,7 @@ fun SearchFriendsScreen(
         undoTimers = undoTimers - userId
         sentRequests = sentRequests - userId
         sentRequestIds = sentRequestIds - userId
-        errorMessage = " Request cancelled"
+        errorMessage = context.getString(com.freetime.app.R.string.home_request_cancelled_status)
     }
 
     Box(
@@ -425,7 +426,7 @@ fun SearchFriendsScreen(
                             .padding(end = 8.dp)
                     )
                     Text(
-                        "Add Friends",
+                        stringResource(com.freetime.app.R.string.home_add_friends),
                         color = CyberpunkTheme.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -475,7 +476,7 @@ fun SearchFriendsScreen(
                     modifier = Modifier.background(CyberpunkTheme.Black),
                     text = {
                         Text(
-                            "Search",
+                            stringResource(com.freetime.app.R.string.home_search),
                             color = if (selectedTab == 0) CyberpunkTheme.CyberCyan else CyberpunkTheme.LightGray,
                             fontSize = 14.sp,
                             fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal
@@ -488,7 +489,7 @@ fun SearchFriendsScreen(
                     modifier = Modifier.background(CyberpunkTheme.Black),
                     text = {
                         Text(
-                            "Receive (${pendingRequests.size})",
+                            stringResource(com.freetime.app.R.string.home_receive_count_format, pendingRequests.size),
                             color = if (selectedTab == 1) CyberpunkTheme.CyberCyan else CyberpunkTheme.LightGray,
                             fontSize = 14.sp,
                             fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal
@@ -578,7 +579,7 @@ fun SearchContent(
                     .heightIn(min = 40.dp),
                 placeholder = {
                     Text(
-                        "Search by username...",
+                        stringResource(com.freetime.app.R.string.home_search_by_username),
                         color = CyberpunkTheme.GhostGray,
                         fontSize = 13.sp
                     )
@@ -683,13 +684,13 @@ fun SearchContent(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    "No users found",
+                    stringResource(com.freetime.app.R.string.home_no_users_found),
                     color = CyberpunkTheme.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Try another search term",
+                    stringResource(com.freetime.app.R.string.home_try_another_search_term),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 8.dp)
@@ -731,13 +732,13 @@ fun SearchContent(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    "Search for friends",
+                    stringResource(com.freetime.app.R.string.home_search_for_friends),
                     color = CyberpunkTheme.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Type a username to get started",
+                    stringResource(com.freetime.app.R.string.home_type_username_to_get_started),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 8.dp)
@@ -826,7 +827,7 @@ fun ReceiveContent(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                "Loading requests...",
+                stringResource(com.freetime.app.R.string.home_loading_requests),
                 color = CyberpunkTheme.White,
                 fontSize = 14.sp
             )
@@ -847,13 +848,13 @@ fun ReceiveContent(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                "No pending requests",
+                stringResource(com.freetime.app.R.string.home_no_pending_requests),
                 color = CyberpunkTheme.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "All caught up!",
+                stringResource(com.freetime.app.R.string.home_all_caught_up),
                 color = CyberpunkTheme.LightGray,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp)
@@ -879,7 +880,7 @@ fun ReceiveContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "${selectedRequests.size}/${pendingRequests.size} selected",
+                            stringResource(com.freetime.app.R.string.home_selected_count_format, selectedRequests.size, pendingRequests.size),
                             color = CyberpunkTheme.CyberCyan,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -897,7 +898,7 @@ fun ReceiveContent(
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Select All", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(com.freetime.app.R.string.home_select_all), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             } else {
                                 FilledTonalButton(
@@ -920,9 +921,7 @@ fun ReceiveContent(
                                     } else {
                                         Icon(Icons.Default.Check, null, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Accept (${
-                                            selectedRequests.size
-                                        })", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(com.freetime.app.R.string.home_accept_count_format, selectedRequests.size), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -936,7 +935,7 @@ fun ReceiveContent(
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Clear", fontSize = 10.sp)
+                                    Text(stringResource(com.freetime.app.R.string.home_clear), fontSize = 10.sp)
                                 }
                             }
                         }
@@ -1044,7 +1043,7 @@ fun FriendRequestCard(
                                     .data(resolvedAvatar)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "${request.senderUsername} avatar",
+                                contentDescription = stringResource(com.freetime.app.R.string.home_avatar_of_format, request.senderUsername),
                                 modifier = Modifier.fillMaxSize().clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
@@ -1070,7 +1069,7 @@ fun FriendRequestCard(
                             maxLines = 1
                         )
                         Text(
-                            "Wants to be your friend",
+                            stringResource(com.freetime.app.R.string.home_wants_to_be_your_friend),
                             color = CyberpunkTheme.LightGray,
                             fontSize = 11.sp
                         )
@@ -1252,7 +1251,7 @@ fun SearchResultCard(
                                     .data(resolvedAvatarUrl)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "${user.username} avatar",
+                                contentDescription = stringResource(com.freetime.app.R.string.home_avatar_of_format, user.username),
                                 modifier = Modifier.fillMaxSize().clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
@@ -1310,21 +1309,21 @@ fun SearchResultCard(
                         )
                     } else if (undoSeconds != null) {
                         Text(
-                            "Cancel $undoSeconds",
+                            stringResource(com.freetime.app.R.string.home_cancel_seconds_format, undoSeconds),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberpunkTheme.White
                         )
                     } else if (isRequested) {
                         Text(
-                            "Requested",
+                            stringResource(com.freetime.app.R.string.home_requested),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberpunkTheme.White
                         )
                     } else {
                         Text(
-                            "Add",
+                            stringResource(com.freetime.app.R.string.home_add),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberpunkTheme.White

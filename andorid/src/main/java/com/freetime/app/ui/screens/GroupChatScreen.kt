@@ -244,9 +244,9 @@ fun LinkifyText(
                                     }
                                     val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
                                     context.startActivity(intent)
-                                    android.widget.Toast.makeText(context, "Opening: $url", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_opening_link, url), android.widget.Toast.LENGTH_SHORT).show()
                                 } catch (e: Exception) {
-                                    android.widget.Toast.makeText(context, "Cannot open link: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_open_link, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }
                     }
@@ -282,9 +282,9 @@ fun GroupVotesOverlay(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             when (vote.voteType) {
-                                "clear_history", "CLEAR_HISTORY" -> "Vote: Clear Group History"
-                                "delete_group", "DELETE_GROUP" -> "Vote: Delete Group"
-                                else -> "Vote: ${vote.voteType.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }}"
+                                "clear_history", "CLEAR_HISTORY" -> stringResource(com.freetime.app.R.string.grp_vote_clear_history)
+                                "delete_group", "DELETE_GROUP" -> stringResource(com.freetime.app.R.string.grp_vote_delete_group)
+                                else -> stringResource(com.freetime.app.R.string.grp_vote_generic, vote.voteType.replace("_", " ").replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() })
                             },
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
@@ -294,13 +294,13 @@ fun GroupVotesOverlay(
                     Spacer(Modifier.height(4.dp))
                     val requiredCount = maxOf(1, vote.totalMembers / 2)
                     Text(
-                        "Proposed by ${vote.initiatedByUsername}. Need ${requiredCount}/${vote.totalMembers} votes (${vote.approvalThreshold}%) - ${vote.approvingVotes} yes so far",
+                        stringResource(com.freetime.app.R.string.grp_vote_proposed, vote.initiatedByUsername, requiredCount, vote.totalMembers, vote.approvalThreshold, vote.approvingVotes),
                         color = Color.LightGray,
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.height(12.dp))
                     if (vote.hasUserVoted) {
-                        Text("You have already voted.", color = Color.Gray, fontSize = 12.sp, fontStyle = FontStyle.Italic)
+                        Text(stringResource(com.freetime.app.R.string.grp_you_already_voted_period), color = Color.Gray, fontSize = 12.sp, fontStyle = FontStyle.Italic)
                     } else {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -309,14 +309,14 @@ fun GroupVotesOverlay(
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.Green.copy(0.2f), contentColor = Color.Green),
                                 border = BorderStroke(1.dp, Color.Green.copy(0.5f)),
                                 shape = RoundedCornerShape(8.dp)
-                            ) { Text("Approve") }
+                            ) { Text(stringResource(com.freetime.app.R.string.grp_approve)) }
                             Button(
                                 onClick = { onVote(vote.voteId, "no") },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(0.2f), contentColor = Color.Red),
                                 border = BorderStroke(1.dp, Color.Red.copy(0.5f)),
                                 shape = RoundedCornerShape(8.dp)
-                            ) { Text("Reject") }
+                            ) { Text(stringResource(com.freetime.app.R.string.grp_reject)) }
                         }
                     }
                 }
@@ -370,13 +370,13 @@ fun GroupMembersTab(show: Boolean = true, members: List<GroupMember>, onMenuClic
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         val displayNameToShow = member.displayName.ifBlank { member.name }
-                        Text(if (isMe) "${displayNameToShow} (You)" else displayNameToShow,
+                        Text(if (isMe) stringResource(com.freetime.app.R.string.grp_name_you, displayNameToShow) else displayNameToShow,
                             color = getUsernameColorGroup(member.tags, member.isSystemAdmin || memberIsAdmin, member.isSystemModerator, member.role),
                             fontWeight = FontWeight.Bold)
-                        if (isGroupOwner) Text(" Owner", color = Color(0xFFFFD700), fontSize = 10.sp)
-                        else if (memberIsAdmin) Text(" Admin", color = Color(0xFFFFD700), fontSize = 10.sp)
+                        if (isGroupOwner) Text(stringResource(com.freetime.app.R.string.grp_owner), color = Color(0xFFFFD700), fontSize = 10.sp)
+                        else if (memberIsAdmin) Text(stringResource(com.freetime.app.R.string.grp_admin), color = Color(0xFFFFD700), fontSize = 10.sp)
                         Text(
-                            if (isOnline) "● Online" else "● ${lastSeen.ifBlank { "Offline" }}",
+                            if (isOnline) stringResource(com.freetime.app.R.string.grp_online_dot) else stringResource(com.freetime.app.R.string.grp_status_dot, lastSeen.ifBlank { stringResource(com.freetime.app.R.string.grp_offline) }),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isOnline) Color(0xFF00FF00) else Color(0xFF888888),
                             fontSize = 10.sp
@@ -386,9 +386,9 @@ fun GroupMembersTab(show: Boolean = true, members: List<GroupMember>, onMenuClic
                         Box {
                             IconButton(onClick = { expandedMemberId = member.id }) { Icon(Icons.Default.MoreVert, null, tint = Color.Gray) }
                             DropdownMenu(expanded = expandedMemberId == member.id, onDismissRequest = { expandedMemberId = null }) {
-                                if (!memberIsAdmin) DropdownMenuItem(text = { Text("Make Admin") }, onClick = { onPromoteMember(member.id); expandedMemberId = null })
-                                if (memberIsAdmin && !isGroupOwner) DropdownMenuItem(text = { Text("Remove Admin", color = Color.Yellow) }, onClick = { onDemoteMember(member.id); expandedMemberId = null })
-                                if (!isGroupOwner) DropdownMenuItem(text = { Text("Remove Member", color = Color.Red) }, onClick = { onKickMember(member.id); expandedMemberId = null })
+                                if (!memberIsAdmin) DropdownMenuItem(text = { Text(stringResource(com.freetime.app.R.string.grp_make_admin)) }, onClick = { onPromoteMember(member.id); expandedMemberId = null })
+                                if (memberIsAdmin && !isGroupOwner) DropdownMenuItem(text = { Text(stringResource(com.freetime.app.R.string.grp_remove_admin), color = Color.Yellow) }, onClick = { onDemoteMember(member.id); expandedMemberId = null })
+                                if (!isGroupOwner) DropdownMenuItem(text = { Text(stringResource(com.freetime.app.R.string.grp_remove_member), color = Color.Red) }, onClick = { onKickMember(member.id); expandedMemberId = null })
                             }
                         }
                     }
@@ -428,23 +428,23 @@ fun GroupInfoTab(
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (isAdmin) {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Group Name") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(com.freetime.app.R.string.grp_group_name)) }, modifier = Modifier.fillMaxWidth())
         } else {
-            OutlinedTextField(value = name, onValueChange = {}, label = { Text("Group Name") }, modifier = Modifier.fillMaxWidth(), enabled = false)
+            OutlinedTextField(value = name, onValueChange = {}, label = { Text(stringResource(com.freetime.app.R.string.grp_group_name)) }, modifier = Modifier.fillMaxWidth(), enabled = false)
         }
-        OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text(stringResource(com.freetime.app.R.string.grp_description)) }, modifier = Modifier.fillMaxWidth())
         Button(
             onClick = {
                 if (name.isNotBlank()) {
                     onUpdateGroup(name, desc)
                 } else {
-                    Toast.makeText(context, "Group name cannot be empty", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_group_name_empty), Toast.LENGTH_SHORT).show()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = (isAdmin || desc != group.description) && name.isNotBlank()
         ) {
-            Text("Save Changes")
+            Text(stringResource(com.freetime.app.R.string.grp_save_changes))
         }
 
         HorizontalDivider(color = Color.DarkGray)
@@ -456,7 +456,7 @@ fun GroupInfoTab(
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                 border = BorderStroke(1.dp, Color.Cyan)
             ) {
-                Text("Invite Members", color = Color.Cyan)
+                Text(stringResource(com.freetime.app.R.string.grp_invite_members), color = Color.Cyan)
             }
         } else {
             Button(
@@ -466,7 +466,7 @@ fun GroupInfoTab(
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                 border = BorderStroke(1.dp, Color.Gray)
             ) {
-                Text("Invite Members (Admin only)", color = Color.Gray)
+                Text(stringResource(com.freetime.app.R.string.grp_invite_members_admin_only), color = Color.Gray)
             }
         }
 
@@ -479,7 +479,7 @@ fun GroupInfoTab(
             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, LocalDisplaySettings.current.getAccentColor())
         ) {
-            Text(if (isStartingVote) "Starting Vote..." else "Clear Group History (Vote)", color = LocalDisplaySettings.current.getAccentColor())
+            Text(if (isStartingVote) stringResource(com.freetime.app.R.string.grp_starting_vote) else stringResource(com.freetime.app.R.string.grp_clear_history_vote_btn), color = LocalDisplaySettings.current.getAccentColor())
         }
 
         HorizontalDivider(color = Color.DarkGray)
@@ -496,7 +496,7 @@ fun GroupInfoTab(
             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, Color(0xFF4CAF50))
         ) {
-            Text(if (currentChatBgPath != null) "Change Chat Background" else "Set Chat Background", color = Color(0xFF4CAF50))
+            Text(if (currentChatBgPath != null) stringResource(com.freetime.app.R.string.grp_change_chat_background) else stringResource(com.freetime.app.R.string.grp_set_chat_background), color = Color(0xFF4CAF50))
         }
         if (currentChatBgPath != null) {
             Button(
@@ -505,18 +505,18 @@ fun GroupInfoTab(
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                 border = BorderStroke(1.dp, Color(0xFFFF9800))
             ) {
-                Text("Remove Chat Background", color = Color(0xFFFF9800))
+                Text(stringResource(com.freetime.app.R.string.grp_remove_chat_background), color = Color(0xFFFF9800))
             }
         }
 
         Button(onClick = onLeaveGroup, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent), border = BorderStroke(1.dp, Color.Red)) {
-            Text("Leave Group", color = Color.Red)
+            Text(stringResource(com.freetime.app.R.string.grp_leave_group), color = Color.Red)
         }
         val isCreator = currentUserId == creatorId
         val isLastMember = members.size <= 1 && members.any { it.userId == currentUserId }
         if (isCreator || isLastMember) {
             Button(onClick = onDeleteGroup, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent), border = BorderStroke(1.dp, Color(0xFFFF4444))) {
-                Text("Delete Group", color = Color(0xFFFF4444))
+                Text(stringResource(com.freetime.app.R.string.grp_delete_group), color = Color(0xFFFF4444))
             }
         }
     }
@@ -559,7 +559,7 @@ fun GroupMessageInput(value: String, onValueChange: (String) -> Unit, onSendMess
                     onClick = onGifClick,
                     modifier = Modifier.size(32.dp)
                 ) {
-                    Text("GIF", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Color.Gray)
+                    Text(stringResource(com.freetime.app.R.string.grp_gif_label), fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Color.Gray)
                 }
             }
             IconButton(
@@ -577,7 +577,7 @@ fun GroupMessageInput(value: String, onValueChange: (String) -> Unit, onSendMess
                 modifier = Modifier
                     .weight(1f)
                     .onFocusChanged { focusState -> onFocusChange(focusState.isFocused) },
-                placeholder = { Text("Message", color = Color.Gray, fontSize = 13.sp) },
+                placeholder = { Text(stringResource(com.freetime.app.R.string.grp_message_placeholder), color = Color.Gray, fontSize = 13.sp) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color(0xFF1A1A2E),
                     unfocusedContainerColor = Color(0xFF1A1A2E),
@@ -638,7 +638,7 @@ fun GroupChatScreen(
     val retrofitService = remember { ApiClient.getInstance() }
     val prefs = remember { SharedPreferencesHelper(context) }
     val currentUserId = prefs.getUserId() ?: ""
-    val currentUsername = prefs.getUsername() ?: "You"
+    val currentUsername = prefs.getUsername() ?: context.getString(com.freetime.app.R.string.grp_you)
     val token = prefs.getToken() ?: ""
     val accentColor = LocalDisplaySettings.current.getAccentColor()
     val gifDownloaderScope = rememberCoroutineScope()
@@ -674,13 +674,13 @@ private fun GroupChatScreenBody(
         if (!ServerStatusManager.isDown()) return false
         Toast.makeText(
             context,
-            "$action is unavailable while servers are offline",
+            context.getString(com.freetime.app.R.string.grp_unavailable_offline, action),
             Toast.LENGTH_SHORT
         ).show()
         return true
     }
     val currentUserId = prefs.getUserId() ?: ""
-    val currentUsername = prefs.getUsername() ?: "You"
+    val currentUsername = prefs.getUsername() ?: context.getString(com.freetime.app.R.string.grp_you)
     val token = prefs.getToken() ?: ""
     val accentColor = LocalDisplaySettings.current.getAccentColor()
     var selectedTab by remember { mutableStateOf("messages") }
@@ -764,7 +764,7 @@ private fun GroupChatScreenBody(
                 if (token.isEmpty()) {
                     android.util.Log.e("FREETIME_MEDIA", " Cannot download media: Authentication token is empty")
                     coroutineScope.launch(Dispatchers.Main) {
-                        Toast.makeText(context, "Error: Not authenticated. Please log in again.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_not_authenticated), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -851,17 +851,17 @@ private fun GroupChatScreenBody(
 
                 android.util.Log.d("FREETIME_MEDIA", " Media saved to private storage: ${file.absolutePath}")
                 coroutineScope.launch(Dispatchers.Main) {
-                    Toast.makeText(context, "Media saved to app storage", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_media_saved_app_storage), Toast.LENGTH_SHORT).show()
                 }
 
                 android.util.Log.d("FREETIME_MEDIA", " Media saved to gallery: $fileName")
                 coroutineScope.launch(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Media saved to gallery", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_media_saved_gallery), android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 android.util.Log.e("FREETIME_MEDIA", "Error downloading media: ${e.message}", e)
                 coroutineScope.launch(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Failed to download media: ${e.message ?: "Unknown error. Please try again."}", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_download_media, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error_try_again)), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -876,7 +876,8 @@ private fun GroupChatScreenBody(
     var typingUsers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val typingTimeouts = remember { mutableMapOf<String, Long>() }
 
-    var loadedGroup by remember { mutableStateOf(GroupInfo(id = groupId, name = "Loading...")) }
+    val loadingGroupName = stringResource(com.freetime.app.R.string.grp_loading)
+    var loadedGroup by remember { mutableStateOf(GroupInfo(id = groupId, name = loadingGroupName)) }
     var memberOnlineStatus by remember { mutableStateOf(mutableMapOf<String, Boolean>()) }
     var memberLastSeen by remember { mutableStateOf(mutableMapOf<String, String>()) }
     var reloadTrigger by remember { mutableIntStateOf(0) }
@@ -901,9 +902,9 @@ private fun GroupChatScreenBody(
                 }
                 prefs.setChatBackgroundForUser(groupId, destFile.absolutePath)
                 currentGroupBgPath = destFile.absolutePath
-                Toast.makeText(context, "Chat background set!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_chat_background_set), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(context, "Failed to set background: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_set_background, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -966,7 +967,7 @@ private fun GroupChatScreenBody(
                         if (fileData.isNotEmpty()) {
                             if (token.isEmpty()) {
                                 android.util.Log.e("FREETIME_GROUP_MEDIA", " Cannot upload media: Authentication token is empty")
-                                Toast.makeText(context, "Error: Not authenticated. Please log in again.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_not_authenticated), Toast.LENGTH_SHORT).show()
                                 return@launch
                             }
 
@@ -1008,13 +1009,13 @@ private fun GroupChatScreenBody(
                                             mediaShareMode = "public"
                                         )
                                         updateMessages { it + msg }
-                                        errorMessage = " $mediaType shared publicly with group"
+                                        errorMessage = context.getString(com.freetime.app.R.string.grp_media_shared_publicly, mediaType)
                                     }.onFailure { error ->
                                         android.util.Log.e("FREETIME_GROUP_MEDIA", " Failed to send public media message: ${error.message}", error)
-                                        errorMessage = "Failed to share media: ${error.message}"
+                                        errorMessage = context.getString(com.freetime.app.R.string.grp_failed_share_media, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                     }
                                 } else {
-                                    errorMessage = "Media uploaded but no ID returned"
+                                    errorMessage = context.getString(com.freetime.app.R.string.grp_media_uploaded_no_id)
                                 }
                             } else {
                                 android.util.Log.d("FREETIME_GROUP_MEDIA", " Uploading PROTECTED media to group (with encryption)")
@@ -1056,23 +1057,23 @@ private fun GroupChatScreenBody(
                                                 mediaShareMode = "protected"
                                             )
                                             updateMessages { it + msg }
-                                            errorMessage = " $mediaType shared with download protection"
+                                            errorMessage = context.getString(com.freetime.app.R.string.grp_media_shared_protected, mediaType)
                                         }.onFailure { error ->
                                             android.util.Log.e("FREETIME_GROUP_MEDIA", " Failed to send protected media message: ${error.message}", error)
-                                            errorMessage = "Failed to send media message: ${error.message}"
+                                            errorMessage = context.getString(com.freetime.app.R.string.grp_failed_send_media_message, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                         }
                                     } else {
-                                        errorMessage = "Media uploaded but no ID returned"
+                                        errorMessage = context.getString(com.freetime.app.R.string.grp_media_uploaded_no_id)
                                     }
                                 } else {
-                                    errorMessage = "Failed to upload media"
+                                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_upload_media)
                                 }
                             }
                         } else {
-                            errorMessage = "Failed to read selected file"
+                            errorMessage = context.getString(com.freetime.app.R.string.grp_failed_read_file)
                         }
                     } catch (e: Exception) {
-                        errorMessage = "Error: ${e.message}"
+                        errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                         android.util.Log.e("FREETIME_GROUP", "Media upload error: ${e.message}", e)
                     } finally {
                         isUploadingMedia = false
@@ -1096,10 +1097,10 @@ private fun GroupChatScreenBody(
                 loadedGroup = mapToGroupInfo(groupId, apiGroup)
             }
             result.onFailure { error ->
-                errorMessage = "Failed to load group: ${error.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_group, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             }
         } catch (e: Exception) {
-            errorMessage = "Error loading group: ${e.message}"
+            errorMessage = context.getString(com.freetime.app.R.string.grp_error_loading_group, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
         } finally {
             isLoadingMembers = false
         }
@@ -1270,7 +1271,7 @@ private fun GroupChatScreenBody(
                     setMessages(merged)
                     errorMessage = ""
                 } else {
-                    errorMessage = "Failed to load messages: ${error.message}"
+                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_messages, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                 }
             }
         } catch (e: Exception) {
@@ -1282,7 +1283,7 @@ private fun GroupChatScreenBody(
                 setMessages(merged)
                 errorMessage = ""
             } else {
-                errorMessage = "Error loading messages: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_loading_messages, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             }
         } finally {
             isLoadingMessages = false
@@ -1698,7 +1699,7 @@ private fun GroupChatScreenBody(
                             try {
                                 downloadAndSaveMediaFile(data)
                                 coroutineScope.launch(Dispatchers.Main) {
-                                    android.widget.Toast.makeText(context, "Downloaded", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_downloaded), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
                                 android.util.Log.e("FREETIME_MEDIA", " Error during auto-download after approval: ${e.message}", e)
@@ -1778,7 +1779,7 @@ private fun GroupChatScreenBody(
 
     fun sendMessage() {
         if (messageText.isBlank() || isSendingMessage) return
-        if (blockWhileOffline("Group messages")) return
+        if (blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_group_messages))) return
         val now = System.currentTimeMillis()
         if (now - lastGroupSendTimeMs.value < 1500) {
             android.util.Log.d("FREETIME_CHAT", " Group debounce: message send throttled")
@@ -1801,7 +1802,7 @@ private fun GroupChatScreenBody(
             try {
                 val result = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
                     apiService.sendGroupMessage(groupId, text, replyToId)
-                } ?: Result.failure(Exception("Send timed out"))
+                } ?: Result.failure(Exception(context.getString(com.freetime.app.R.string.grp_send_timed_out)))
                 result.onSuccess {
                     val myName = loadedGroup.members.firstOrNull { m -> m.id == currentUserId || m.userId == currentUserId }?.name ?: ""
                     val msgWithReply = it.copy(
@@ -1865,16 +1866,16 @@ private fun GroupChatScreenBody(
                         }
                     }
                 }.onFailure {
-                    errorMessage = "Failed to send: ${it.message}"
-                    Toast.makeText(context, "Failed to send: ${it.message}", Toast.LENGTH_SHORT).show()
+                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_send, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                     messageText = text
                     replyingToMessageId = replyToId
                     replyingToUsername = replyUsername
                     replyingToText = replyText
                 }
             } catch (e: Exception) {
-                errorMessage = "Failed to send: ${e.message}"
-                Toast.makeText(context, "Failed to send: ${e.message}", Toast.LENGTH_SHORT).show()
+                errorMessage = context.getString(com.freetime.app.R.string.grp_failed_send, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                 messageText = text
                 replyingToMessageId = replyToId
                 replyingToUsername = replyUsername
@@ -1904,18 +1905,18 @@ private fun GroupChatScreenBody(
                 )
                 Toast.makeText(
                     context,
-                    "Message deleted locally; will sync when online",
+                    context.getString(com.freetime.app.R.string.grp_message_deleted_locally),
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
-                Toast.makeText(context, "Message deleted", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_message_deleted), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     fun sendSticker(sticker: Sticker) {
         if (isSendingMessage || sticker.id.isBlank()) return
-        if (blockWhileOffline("Group stickers")) return
+        if (blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_group_stickers))) return
         val content = "[Sticker: ${sticker.id}] ${sticker.emoji}".trim()
         // Mark sending before launching to prevent double-send/race lockouts.
         isSendingMessage = true
@@ -1929,7 +1930,7 @@ private fun GroupChatScreenBody(
                         packId = sticker.packId,
                         stickerEmoji = sticker.emoji
                     )
-                } ?: Result.failure(Exception("Send timed out"))
+                } ?: Result.failure(Exception(context.getString(com.freetime.app.R.string.grp_send_timed_out)))
                 result.onSuccess { sent ->
                     val myName = loadedGroup.members.firstOrNull { m -> m.id == currentUserId || m.userId == currentUserId }?.name ?: ""
                     val msg = sent.copy(
@@ -1986,12 +1987,12 @@ private fun GroupChatScreenBody(
                         } catch (_: Exception) { }
                     }
                 }.onFailure { error ->
-                    errorMessage = "Failed to send sticker: ${error.message}"
-                    Toast.makeText(context, "Failed to send sticker: ${error.message}", Toast.LENGTH_SHORT).show()
+                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_send_sticker, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send_sticker, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                errorMessage = "Failed to send sticker: ${e.message}"
-                Toast.makeText(context, "Failed to send sticker: ${e.message}", Toast.LENGTH_SHORT).show()
+                errorMessage = context.getString(com.freetime.app.R.string.grp_failed_send_sticker, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send_sticker, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
             } finally {
                 isSendingMessage = false
             }
@@ -2069,9 +2070,9 @@ private fun GroupChatScreenBody(
                         if (msg != null && !isOwn && msg.mediaShareMode == "protected" && mediaId != null) {
                             coroutineScope.launch {
                                 apiService.requestMediaDownload(mediaId).onSuccess {
-                                    Toast.makeText(context, "Download request sent!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_download_request_sent), Toast.LENGTH_SHORT).show()
                                 }.onFailure {
-                                    Toast.makeText(context, "Failed to send download request", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send_download_request), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         } else {
@@ -2103,15 +2104,15 @@ private fun GroupChatScreenBody(
                 onRequestDownload = { mediaId ->
                     coroutineScope.launch {
                         apiService.requestMediaDownload(mediaId).onSuccess {
-                            Toast.makeText(context, "Download request sent!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_download_request_sent), Toast.LENGTH_SHORT).show()
                         }.onFailure {
-                            Toast.makeText(context, "Failed: ${it.message}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_colon, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
                 activeVotes = activeVotes,
                 onVote = { voteId, vote ->
-                    if (!blockWhileOffline("Clear history vote")) {
+                    if (!blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_clear_history_vote))) {
                         coroutineScope.launch {
                             apiService.castClearHistoryVote(groupId, voteId, vote == "yes").onSuccess {
                                 reloadTrigger++
@@ -2144,10 +2145,10 @@ private fun GroupChatScreenBody(
                                 friendsList = friends
                                 showForwardDialog = true
                             }.onFailure {
-                                Toast.makeText(context, "Failed to load friends", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_load_friends), Toast.LENGTH_SHORT).show()
                             }
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Failed to load friends", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_load_friends), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
@@ -2172,27 +2173,27 @@ private fun GroupChatScreenBody(
                     apiService.removeGroupMember(groupId, mid).onSuccess {
                         reloadTrigger++
                     }.onFailure { error ->
-                        val message = error.message ?: "Unknown error"
+                        val message = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("GROUP_CHAT", "Failed to kick member $mid", error)
-                        Toast.makeText(context, "Cannot remove member: $message", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_remove_member, message), Toast.LENGTH_LONG).show()
                     }
                 } },
                 onPromoteMember = { mid: String -> coroutineScope.launch {
                     apiService.promoteGroupAdmin(groupId, mid).onSuccess {
                         reloadTrigger++
                     }.onFailure { error ->
-                        val message = error.message ?: "Unknown error"
+                        val message = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("GROUP_CHAT", "Failed to promote member $mid", error)
-                        Toast.makeText(context, "Cannot promote member: $message", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_promote_member, message), Toast.LENGTH_LONG).show()
                     }
                 } },
                 onDemoteMember = { mid: String -> coroutineScope.launch {
                     apiService.demoteGroupAdmin(groupId, mid).onSuccess {
                         reloadTrigger++
                     }.onFailure { error ->
-                        val message = error.message ?: "Unknown error"
+                        val message = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("GROUP_CHAT", "Failed to demote member $mid", error)
-                        Toast.makeText(context, "Cannot demote member: $message", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_demote_member, message), Toast.LENGTH_LONG).show()
                     }
                 } },
                 creatorId = loadedGroup.creatorId,
@@ -2218,22 +2219,22 @@ private fun GroupChatScreenBody(
                         apiService.updateGroupDetails(groupId, nameToUpdate, d, loadedGroup.isPrivate)
                             .onSuccess {
                                 reloadTrigger++
-                                Toast.makeText(context, "Group updated successfully!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_group_updated), Toast.LENGTH_SHORT).show()
                             }
                             .onFailure { error ->
-                                Toast.makeText(context, "Failed: ${error.message}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_colon, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                             }
                     }
                 },
                 onClearHistoryVote = {
-                    if (!blockWhileOffline("Clear history vote")) {
+                    if (!blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_clear_history_vote))) {
                         coroutineScope.launch {
                             isStartingVote = true
                             apiService.initiateClearHistoryVote(groupId).onSuccess {
                                 reloadTrigger++
-                                Toast.makeText(context, "Clear history vote initiated!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_clear_history_vote_initiated), Toast.LENGTH_SHORT).show()
                             }.onFailure {
-                                Toast.makeText(context, "Failed: ${it.message}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_colon, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                             }
                             isStartingVote = false
                         }
@@ -2248,27 +2249,27 @@ private fun GroupChatScreenBody(
                     apiService.promoteGroupAdmin(groupId, mid).onSuccess {
                         reloadTrigger++
                     }.onFailure { error ->
-                        val message = error.message ?: "Unknown error"
+                        val message = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("GROUP_CHAT", "Failed to promote member $mid", error)
-                        Toast.makeText(context, "Cannot promote member: $message", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_promote_member, message), Toast.LENGTH_LONG).show()
                     }
                 } },
                 onDemoteMember = { mid: String -> coroutineScope.launch {
                     apiService.demoteGroupAdmin(groupId, mid).onSuccess {
                         reloadTrigger++
                     }.onFailure { error ->
-                        val message = error.message ?: "Unknown error"
+                        val message = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("GROUP_CHAT", "Failed to demote member $mid", error)
-                        Toast.makeText(context, "Cannot demote member: $message", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_demote_member, message), Toast.LENGTH_LONG).show()
                     }
                 } },
                 onRemoveMember = { mid: String -> coroutineScope.launch {
                     apiService.removeGroupMember(groupId, mid).onSuccess {
                         reloadTrigger++
                     }.onFailure { error ->
-                        val message = error.message ?: "Unknown error"
+                        val message = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("GROUP_CHAT", "Cannot remove member $mid", error)
-                        Toast.makeText(context, "Cannot remove member: $message", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_cannot_remove_member, message), Toast.LENGTH_LONG).show()
                     }
                 } },
                 onInviteMembers = { showInviteDialog = true },
@@ -2277,7 +2278,7 @@ private fun GroupChatScreenBody(
                 onClearChatBackground = {
                     prefs.clearChatBackgroundForUser(groupId)
                     currentGroupBgPath = null
-                    Toast.makeText(context, "Chat background removed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_chat_background_removed), Toast.LENGTH_SHORT).show()
                 }
                 )
             }
@@ -2302,7 +2303,7 @@ private fun GroupChatScreenBody(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Reply to: $replyingToUsername",
+                                        text = stringResource(com.freetime.app.R.string.grp_reply_to, replyingToUsername),
                                         fontSize = 12.sp,
                                         color = accentColor,
                                         fontWeight = FontWeight.SemiBold
@@ -2316,7 +2317,7 @@ private fun GroupChatScreenBody(
                                     )
                                 }
                                 IconButton(onClick = { replyingToMessageId = null }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Cancel reply", tint = Color.Gray)
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(com.freetime.app.R.string.grp_cancel_reply), tint = Color.Gray)
                                 }
                             }
                         }
@@ -2330,12 +2331,12 @@ private fun GroupChatScreenBody(
                             showEmojiPicker = !showEmojiPicker
                         },
                         onMediaClick = {
-                            if (!blockWhileOffline("Group media")) {
+                            if (!blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_group_media))) {
                                 showMediaModeDialog = true
                             }
                         },
                         onGifClick = {
-                            if (!blockWhileOffline("Group GIFs")) {
+                            if (!blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_group_gifs))) {
                                 showGifPicker = true
                             }
                         },
@@ -2399,7 +2400,7 @@ private fun GroupChatScreenBody(
                 onDismissRequest = { showForwardDialog = false },
                 title = {
                     Text(
-                        "Forward ${selectedMessagesContent.size} message(s) to:",
+                        stringResource(com.freetime.app.R.string.grp_forward_dialog_title),
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
@@ -2413,7 +2414,7 @@ private fun GroupChatScreenBody(
                     ) {
                         if (friendsList.isEmpty()) {
                             Text(
-                                "No friends found. Add friends first.",
+                                stringResource(com.freetime.app.R.string.grp_no_friends_found_add),
                                 color = Color.White.copy(alpha = 0.5f),
                                 modifier = Modifier.padding(16.dp)
                             )
@@ -2424,13 +2425,13 @@ private fun GroupChatScreenBody(
                                         .fillMaxWidth()
                                         .clickable {
                                             if (isForwarding) return@clickable
-                                            if (blockWhileOffline("Forwarding to groups")) return@clickable
+                                            if (blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_forwarding_to_groups))) return@clickable
                                             isForwarding = true
                                             coroutineScope.launch {
                                                 var successCount = 0
                                                 selectedMessagesContent.forEach { msg ->
                                                     try {
-                                                        val fwdContent = "\uD83D\uDD01 Forwarded from ${msg.senderUsername}:\n\n${msg.message}"
+                                                        val fwdContent = context.getString(com.freetime.app.R.string.grp_forwarded_from, msg.senderUsername, msg.message)
                                                         apiService.sendGroupMessage(groupId, fwdContent).onSuccess { successCount++ }
                                                     } catch (_: Exception) {}
                                                 }
@@ -2438,10 +2439,7 @@ private fun GroupChatScreenBody(
                                                 showForwardDialog = false
                                                 isMultiSelectMode = false
                                                 selectedMessages = emptySet()
-                                                val toastMsg = if (successCount > 0)
-                                                    "Forwarded $successCount message(s) to group"
-                                                else
-                                                    "Failed to forward messages"
+                                                val toastMsg = if (successCount > 0) context.getString(com.freetime.app.R.string.grp_forwarded_to_group, successCount) else context.getString(com.freetime.app.R.string.grp_failed_forward)
                                                 Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
                                             }
                                         }
@@ -2488,7 +2486,7 @@ private fun GroupChatScreenBody(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showForwardDialog = false }) {
-                        Text("Cancel", color = Color(0xFF9D4EDD))
+                        Text(stringResource(com.freetime.app.R.string.grp_cancel), color = Color(0xFF9D4EDD))
                     }
                 },
                 containerColor = Color(0xFF1A1A2E),
@@ -2506,7 +2504,7 @@ private fun GroupChatScreenBody(
                 GroupVotesOverlay(
                     votes = activeVotes,
                     onVote = { voteId: String, vote: String ->
-                        if (!blockWhileOffline("Clear history vote")) {
+                        if (!blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_clear_history_vote))) {
                             coroutineScope.launch {
                                 apiService.castClearHistoryVote(groupId, voteId, vote == "yes").onSuccess {
                                     reloadTrigger++
@@ -2521,8 +2519,8 @@ private fun GroupChatScreenBody(
         if (showLeaveConfirm) {
             AlertDialog(
                 onDismissRequest = { showLeaveConfirm = false },
-                title = { Text("Leave Group") },
-                text = { Text("Are you sure you want to leave ${loadedGroup.name}?") },
+                title = { Text(stringResource(com.freetime.app.R.string.grp_leave_group)) },
+                text = { Text(stringResource(com.freetime.app.R.string.grp_leave_confirm_named, loadedGroup.name)) },
                 confirmButton = {
                     Button(onClick = {
                         coroutineScope.launch {
@@ -2538,31 +2536,31 @@ private fun GroupChatScreenBody(
                                 onNavigateBack()
                                 onGroupLeft()
                             }.onFailure { error ->
-                                val errorMsg = error.message ?: "Unknown error"
+                                val errorMsg = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                                 android.util.Log.e("GROUP_LEAVE", " Failed to leave group: $errorMsg", error)
                                 android.util.Log.e("GROUP_LEAVE", "Error type: ${error::class.simpleName}")
                                 isLeaving = false
                                 showLeaveConfirm = false
                                 android.widget.Toast.makeText(
                                     context,
-                                    " Cannot leave: $errorMsg",
+                                    context.getString(com.freetime.app.R.string.grp_cannot_leave, errorMsg),
                                     android.widget.Toast.LENGTH_LONG
                                 ).show()
                             }
                         }
                     }, enabled = !isLeaving, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
-                        Text(if (isLeaving) "Leaving..." else "Leave")
+                        Text(if (isLeaving) stringResource(com.freetime.app.R.string.grp_leaving) else stringResource(com.freetime.app.R.string.grp_leave))
                     }
                 },
-                dismissButton = { TextButton(onClick = { showLeaveConfirm = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { showLeaveConfirm = false }) { Text(stringResource(com.freetime.app.R.string.grp_cancel)) } }
             )
         }
 
         if (showDeleteConfirm) {
             AlertDialog(
                 onDismissRequest = { showDeleteConfirm = false },
-                title = { Text("Delete Group") },
-                text = { Text("Are you sure you want to permanently delete ${loadedGroup.name}? This cannot be undone.") },
+                title = { Text(stringResource(com.freetime.app.R.string.grp_delete_group)) },
+                text = { Text(stringResource(com.freetime.app.R.string.grp_delete_confirm_named, loadedGroup.name)) },
                 confirmButton = {
                     Button(onClick = {
                         coroutineScope.launch {
@@ -2575,22 +2573,20 @@ private fun GroupChatScreenBody(
                             }
                         }
                     }, enabled = !isDeleting, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
-                        Text(if (isDeleting) "Deleting..." else "Delete")
+                        Text(if (isDeleting) stringResource(com.freetime.app.R.string.grp_deleting) else stringResource(com.freetime.app.R.string.grp_delete))
                     }
                 },
-                dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(com.freetime.app.R.string.grp_cancel)) } }
             )
         }
 
         if (showMediaModeDialog) {
             AlertDialog(
                 onDismissRequest = { showMediaModeDialog = false },
-                title = { Text("Share Media As:") },
+                title = { Text(stringResource(com.freetime.app.R.string.grp_share_media_as)) },
                 text = {
                     Text(
-                        "Choose how to share this media in the group:\n\n" +
-                        "• PUBLIC: Shared with all members, viewable immediately\n\n" +
-                        "• PROTECTED: Encrypted, sent with download requests (like private chats)"
+                        stringResource(com.freetime.app.R.string.grp_share_media_choose)
                     )
                 },
                 confirmButton = {
@@ -2602,7 +2598,7 @@ private fun GroupChatScreenBody(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00AA00))
                     ) {
-                        Text("Public")
+                        Text(stringResource(com.freetime.app.R.string.grp_public))
                     }
                 },
                 dismissButton = {
@@ -2614,7 +2610,7 @@ private fun GroupChatScreenBody(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFAA8800))
                     ) {
-                        Text("Protected")
+                        Text(stringResource(com.freetime.app.R.string.grp_protected))
                     }
                 }
             )
@@ -2636,23 +2632,23 @@ private fun GroupChatScreenBody(
                     val result = apiService.generateGroupInviteCode(groupId)
                     result.onSuccess { code ->
                         inviteCodeText = code
-                        expiryText = "This code works exactly once and expires after 24 hours."
+                        expiryText = context.getString(com.freetime.app.R.string.grp_code_expires_once)
                     }.onFailure { e ->
-                        codeError = e.message ?: "Failed to generate a join code."
+                        codeError = e.message ?: context.getString(com.freetime.app.R.string.grp_failed_generate_join_code)
                     }
                 } catch (e: Exception) {
-                    codeError = e.message ?: "Failed to generate a join code."
+                    codeError = e.message ?: context.getString(com.freetime.app.R.string.grp_failed_generate_join_code)
                 }
                 isLoadingCode = false
             }
 
             AlertDialog(
                 onDismissRequest = { showShareInvite = false },
-                title = { Text("One-Time Join Code") },
+                title = { Text(stringResource(com.freetime.app.R.string.grp_one_time_join_code)) },
                 text = {
                     Column {
                         Text(
-                            "Share this code with trusted friends. Each code can only be used once to join '${loadedGroup.name}'.",
+                            stringResource(com.freetime.app.R.string.grp_share_code_trusted, loadedGroup.name),
                             color = Color.White, fontWeight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(10.dp))
@@ -2666,7 +2662,7 @@ private fun GroupChatScreenBody(
                                 )
                             }
                             codeError.isNotEmpty() -> {
-                                Text("Failed: $codeError", color = Color(0xFFFF3B3B), fontSize = 12.sp)
+                                Text(stringResource(com.freetime.app.R.string.grp_failed_colon, codeError), color = Color(0xFFFF3B3B), fontSize = 12.sp)
                             }
                             inviteCodeText != null -> {
                                 Surface(
@@ -2699,27 +2695,27 @@ private fun GroupChatScreenBody(
                                     action = android.content.Intent.ACTION_SEND
                                     putExtra(
                                         android.content.Intent.EXTRA_TEXT,
-                                        "Join my group '${loadedGroup.name}' on FreeTime!\n\nOne-time join code: $code\n\nOpen the app → 3-dot menu → Join Group and enter this code. The code works exactly once."
+                                        context.getString(com.freetime.app.R.string.grp_join_code_share_text, loadedGroup.name, code)
                                     )
                                     type = "text/plain"
                                 }
-                                context.startActivity(android.content.Intent.createChooser(shareIntent, "Share Join Code"))
+                                context.startActivity(android.content.Intent.createChooser(shareIntent, context.getString(com.freetime.app.R.string.grp_share_join_code)))
                                 showShareInvite = false
                             }
-                        ) { Text("Share") }
+                        ) { Text(stringResource(com.freetime.app.R.string.grp_share)) }
                         Spacer(Modifier.width(8.dp))
                         Button(
                             enabled = !isLoadingCode && inviteCodeText != null,
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(inviteCodeText ?: ""))
-                                Toast.makeText(context, "Code copied!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_code_copied_short), Toast.LENGTH_SHORT).show()
                                 showShareInvite = false
                             }
-                        ) { Text("Copy Code") }
+                        ) { Text(stringResource(com.freetime.app.R.string.grp_copy_code)) }
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showShareInvite = false }) { Text("Close") }
+                    TextButton(onClick = { showShareInvite = false }) { Text(stringResource(com.freetime.app.R.string.grp_close)) }
                 },
                 containerColor = Color(0xFF1A1A2E),
                 textContentColor = Color.White,
@@ -2740,13 +2736,13 @@ private fun GroupChatScreenBody(
                         android.util.Log.d("FREETIME_INVITE", " Loaded ${friends.size} friends not in group")
                         isLoadingFriends = false
                     }.onFailure { error ->
-                        friendsLoadError = error.message ?: "Unknown error"
+                        friendsLoadError = error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                         android.util.Log.e("FREETIME_INVITE", " Failed to load friends: ${error.message}", error)
-                        Toast.makeText(context, "Failed to load friends: ${error.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_load_friends_colon, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                         isLoadingFriends = false
                     }
                 } catch (e: Exception) {
-                    friendsLoadError = e.message ?: "Unknown error"
+                    friendsLoadError = e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)
                     android.util.Log.e("FREETIME_INVITE", " Exception loading friends: ${e.message}", e)
                     isLoadingFriends = false
                 }
@@ -2758,7 +2754,7 @@ private fun GroupChatScreenBody(
                     selectedFriendsForInvite = setOf()
                     friendsList = emptyList()
                 },
-                title = { Text("Invite Members to ${loadedGroup.name}") },
+                title = { Text(stringResource(com.freetime.app.R.string.grp_invite_members_to, loadedGroup.name)) },
                 text = {
                     Column(
                         modifier = Modifier
@@ -2776,14 +2772,14 @@ private fun GroupChatScreenBody(
                             }
                         } else if (friendsLoadError.isNotEmpty()) {
                             Text(
-                                "Error loading friends: $friendsLoadError",
+                                stringResource(com.freetime.app.R.string.grp_error_loading_friends_colon, friendsLoadError),
                                 color = Color.Red,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(8.dp)
                             )
                         } else if (friendsList.isEmpty()) {
                             Text(
-                                "No friends available to invite or all friends are already in this group",
+                                stringResource(com.freetime.app.R.string.grp_no_friends_available_invite),
                                 color = Color.Gray,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(8.dp)
@@ -2829,7 +2825,7 @@ private fun GroupChatScreenBody(
                     Button(
                         onClick = {
                             if (selectedFriendsForInvite.isEmpty()) {
-                                Toast.makeText(context, "Please select at least one friend", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_select_at_least_one_friend), Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
 
@@ -2841,13 +2837,13 @@ private fun GroupChatScreenBody(
                                 val inviteResult = apiService.inviteToGroup(groupId, selectedUserIds)
                                 inviteResult.onSuccess { result ->
                                     android.util.Log.d("FREETIME_INVITE", " Invitations sent successfully: $result")
-                                    Toast.makeText(context, "Invitations sent to ${selectedFriendsForInvite.size} friend${if (selectedFriendsForInvite.size != 1) "s" else ""}!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, if (selectedFriendsForInvite.size != 1) context.getString(com.freetime.app.R.string.grp_invitations_sent_plural, selectedFriendsForInvite.size) else context.getString(com.freetime.app.R.string.grp_invitations_sent_singular, selectedFriendsForInvite.size), Toast.LENGTH_SHORT).show()
                                     showInviteDialog = false
                                     selectedFriendsForInvite = setOf()
                                     friendsList = emptyList()
                                 }.onFailure { error ->
                                     android.util.Log.e("FREETIME_INVITE", " Failed to send invitations: ${error.message}", error)
-                                    Toast.makeText(context, "Failed to send invitations: ${error.message}", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send_invitations, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_LONG).show()
                                 }
                                 isInvitingSending = false
                             }
@@ -2857,10 +2853,10 @@ private fun GroupChatScreenBody(
                         if (isInvitingSending) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                Text("Sending...")
+                                Text(stringResource(com.freetime.app.R.string.grp_sending))
                             }
                         } else {
-                            Text("Invite ${selectedFriendsForInvite.size}")
+                            Text(stringResource(com.freetime.app.R.string.grp_invite_count, selectedFriendsForInvite.size))
                         }
                     }
                 },
@@ -2870,7 +2866,7 @@ private fun GroupChatScreenBody(
                         selectedFriendsForInvite = setOf()
                         friendsList = emptyList()
                     }) {
-                        Text("Cancel")
+                        Text(stringResource(com.freetime.app.R.string.grp_cancel))
                     }
                 }
             )
@@ -2886,7 +2882,7 @@ private fun GroupChatScreenBody(
         groupPictureCropUri?.let { uri ->
             AvatarCropDialog(
                 imageUri = uri,
-                title = "Position group photo",
+                title = stringResource(com.freetime.app.R.string.grp_position_group_photo),
                 onDismiss = { groupPictureCropUri = null },
                 onCropped = { croppedUri ->
                     groupPictureCropUri = null
@@ -2902,7 +2898,7 @@ private fun GroupChatScreenBody(
                                     .onFailure {
                                         Toast.makeText(
                                             context,
-                                            "Failed to upload picture: ${it.message}",
+                                            context.getString(com.freetime.app.R.string.grp_failed_upload_picture, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
@@ -2910,7 +2906,7 @@ private fun GroupChatScreenBody(
                         } catch (e: Exception) {
                             Toast.makeText(
                                 context,
-                                "Failed to upload picture: ${e.message}",
+                                context.getString(com.freetime.app.R.string.grp_failed_upload_picture, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)),
                                 Toast.LENGTH_SHORT
                             ).show()
                         } finally {
@@ -2942,7 +2938,7 @@ private fun GroupChatScreenBody(
                 sendSticker(sticker)
             },
             onOpenGifPicker = {
-                if (!blockWhileOffline("Group GIFs")) {
+                if (!blockWhileOffline(context.getString(com.freetime.app.R.string.grp_action_group_gifs))) {
                     showGifPicker = true
                     showEmojiPicker = false
                 }
@@ -3000,20 +2996,20 @@ private fun GroupChatScreenBody(
                                             mediaShareMode = "public"
                                         )
                                     )
-                                    errorMessage = " GIF sent to group"
+                                    errorMessage = context.getString(com.freetime.app.R.string.grp_gif_sent)
                                 }.onFailure {
-                                    errorMessage = "Failed to send GIF message: ${it.message}"
+                                    errorMessage = context.getString(com.freetime.app.R.string.grp_failed_send_gif_message, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
                                 }
                             } else {
-                                errorMessage = "GIF uploaded but no ID returned"
+                                errorMessage = context.getString(com.freetime.app.R.string.grp_gif_uploaded_no_id)
                             }
                             gifFile.delete()
                         } else {
-                            Toast.makeText(context, "Failed to download GIF", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_download_gif), Toast.LENGTH_SHORT).show()
                         }
                     } catch (e: Exception) {
                         Log.e("GIF_SEND_GROUP", "Error sending GIF", e)
-                        Toast.makeText(context, "Failed to send GIF: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_send_gif, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                     } finally {
                         isUploadingMedia = false
                         uploadProgress = 0f
@@ -3049,7 +3045,7 @@ fun GroupChatHeader(group: GroupInfo, onNavigateBack: () -> Unit, isCurrentUserA
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(group.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${group.members.size} members", color = Color.Gray, fontSize = 12.sp)
+            Text(stringResource(com.freetime.app.R.string.grp_members_n, group.members.size), color = Color.Gray, fontSize = 12.sp)
         }
         if (isCurrentUserAdmin) IconButton(onClick = onUploadClick) { Icon(Icons.Default.CameraAlt, null, tint = accentColor) }
         if (isCurrentUserAdmin) {
@@ -3147,7 +3143,7 @@ fun GroupMessagesTab(
                 EmptyChatMessage(
                     mascotVisible = true,
                     mascotRes = com.freetime.app.R.drawable.hello,
-                    subtitle = "Start the group conversation"
+                    subtitle = stringResource(com.freetime.app.R.string.grp_start_group_conversation)
                 )
             }
         }
@@ -3186,7 +3182,7 @@ fun GroupMessagesTab(
                         colors = CheckboxDefaults.colors(checkedColor = Color(0xFF9D4EDD))
                     )
                 }
-                val senderLabel = msg.senderDisplayName.ifBlank { msg.senderUsername.ifBlank { "Unknown" } }
+                val senderLabel = msg.senderDisplayName.ifBlank { msg.senderUsername.ifBlank { stringResource(com.freetime.app.R.string.grp_unknown) } }
                 if (!isMe && msg.senderId != "__SYSTEM__") {
                     Box(
                         Modifier
@@ -3235,8 +3231,8 @@ fun GroupMessagesTab(
                             ((!msg.replyToMessageId.isNullOrEmpty() && msg.replyToMessageId != "null") ||
                             (!msg.replyToUsername.isNullOrEmpty() && msg.replyToUsername != "null") ||
                             (!msg.replyToText.isNullOrEmpty() && msg.replyToText != "null"))) {
-                            val replyUsername = if (msg.replyToUsername.isNullOrEmpty() || msg.replyToUsername == "null") "Unknown" else msg.replyToUsername
-                            val replyTextContent = if (msg.replyToText == "null" || msg.replyToText.isNullOrEmpty()) "(Message)" else msg.replyToText
+                            val replyUsername = if (msg.replyToUsername.isNullOrEmpty() || msg.replyToUsername == "null") stringResource(com.freetime.app.R.string.grp_unknown) else msg.replyToUsername
+                            val replyTextContent = if (msg.replyToText == "null" || msg.replyToText.isNullOrEmpty()) stringResource(com.freetime.app.R.string.grp_message_paren) else msg.replyToText
 
                             Surface(
                                 color = Color.White.copy(alpha = 0.08f),
@@ -3265,7 +3261,7 @@ fun GroupMessagesTab(
                                     )
                                     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                         Text(
-                                            text = "Replying to $replyUsername",
+                                            text = stringResource(com.freetime.app.R.string.grp_replying_to, replyUsername),
                                             fontSize = 12.sp,
                                             color = LocalDisplaySettings.current.getAccentColor(),
                                             fontWeight = FontWeight.Bold
@@ -3308,7 +3304,7 @@ fun GroupMessagesTab(
                                             .crossfade(true)
                                             .size(800)
                                             .build(),
-                                        contentDescription = extractMediaNameFromContent(msg.message) ?: "image",
+                                        contentDescription = extractMediaNameFromContent(msg.message) ?: stringResource(com.freetime.app.R.string.grp_image_lower),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 300.dp)
@@ -3316,7 +3312,7 @@ fun GroupMessagesTab(
                                             .clickable {
                                                 coroutineScope.launch(Dispatchers.IO) {
                                                     coroutineScope.launch(Dispatchers.Main) {
-                                                        Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_downloading), Toast.LENGTH_SHORT).show()
                                                     }
                                                     FreeTimeApiService(context).downloadAndSavePublicMedia(
                                                         mediaId = messageMediaId,
@@ -3325,11 +3321,11 @@ fun GroupMessagesTab(
                                                         token = token
                                                     ).onSuccess {
                                                         coroutineScope.launch(Dispatchers.Main) {
-                                                            Toast.makeText(context, "Saved to Downloads", Toast.LENGTH_SHORT).show()
+                                                            Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_saved_to_downloads), Toast.LENGTH_SHORT).show()
                                                         }
                                                     }.onFailure { e ->
                                                         coroutineScope.launch(Dispatchers.Main) {
-                                                            Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                            Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_download_failed, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                                                         }
                                                     }
                                                 }
@@ -3347,11 +3343,11 @@ fun GroupMessagesTab(
                                             .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
                                             .padding(horizontal = 6.dp, vertical = 3.dp)
                                     ) {
-                                        Text("Tap to save", color = Color.White, fontSize = 9.sp)
+                                        Text(stringResource(com.freetime.app.R.string.grp_tap_to_save), color = Color.White, fontSize = 9.sp)
                                     }
                                 }
                             } else if (isPublicMedia) {
-                                val fileLabel = resolvedMediaName ?: if (isVideo) "video" else "file"
+                                val fileLabel = resolvedMediaName ?: if (isVideo) stringResource(com.freetime.app.R.string.grp_video_lower) else stringResource(com.freetime.app.R.string.grp_file_lower)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -3360,7 +3356,7 @@ fun GroupMessagesTab(
                                         .clickable {
                                             coroutineScope.launch(Dispatchers.IO) {
                                                 coroutineScope.launch(Dispatchers.Main) {
-                                                    Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_downloading), Toast.LENGTH_SHORT).show()
                                                 }
                                                 FreeTimeApiService(context).downloadAndSavePublicMedia(
                                                     mediaId = messageMediaId,
@@ -3369,11 +3365,11 @@ fun GroupMessagesTab(
                                                     token = token
                                                 ).onSuccess {
                                                     coroutineScope.launch(Dispatchers.Main) {
-                                                        Toast.makeText(context, "Saved to Downloads", Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_saved_to_downloads), Toast.LENGTH_SHORT).show()
                                                     }
                                                 }.onFailure { e ->
                                                     coroutineScope.launch(Dispatchers.Main) {
-                                                        Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_download_failed, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                                                     }
                                                 }
                                             }
@@ -3394,9 +3390,9 @@ fun GroupMessagesTab(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(fileLabel, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text("Public file - tap to download", color = Color.LightGray, fontSize = 10.sp)
+                                        Text(stringResource(com.freetime.app.R.string.grp_public_file_tap_download), color = Color.LightGray, fontSize = 10.sp)
                                     }
-                                    Icon(Icons.Default.Download, contentDescription = "Download", tint = LocalDisplaySettings.current.getAccentColor(), modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.Download, contentDescription = stringResource(com.freetime.app.R.string.grp_download), tint = LocalDisplaySettings.current.getAccentColor(), modifier = Modifier.size(20.dp))
                                 }
                             } else {
                                 Box(
@@ -3415,16 +3411,16 @@ fun GroupMessagesTab(
                                                         val extractedId = extractMediaIdFromContent(msg.message)
                                                         val mediaIdToUse = if (cleanMediaId != null && cleanMediaId != "null") cleanMediaId else extractedId
                                                         if (mediaIdToUse.isNullOrEmpty()) {
-                                                            coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Media ID not found", Toast.LENGTH_SHORT).show() }
+                                                            coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_media_id_not_found), Toast.LENGTH_SHORT).show() }
                                                             return@launch
                                                         }
                                                         val approval = mediaDownloadApprovals[mediaIdToUse]
                                                         if (approval != null && approval.approved) {
                                                             approval.toMediaDownloadApproval()?.let {
                                                                 freshApiService.downloadAndDecryptApprovedMedia(it).onSuccess {
-                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Protected media downloaded!", Toast.LENGTH_SHORT).show() }
+                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_protected_media_downloaded), Toast.LENGTH_SHORT).show() }
                                                                 }.onFailure {
-                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_colon, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show() }
                                                                 }
                                                             }
                                                         } else {
@@ -3436,31 +3432,31 @@ fun GroupMessagesTab(
                                                                     effectiveFileName = "$effectiveFileName$extension"
                                                                 }
                                                                 freshApiService.downloadMediaFile(mediaIdToUse, effectiveFileName, inferMediaTypeFromName(msg.mediaType, resolvedMediaName) ?: "application/octet-stream", mediaKeyFromMessage).onSuccess {
-                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Media decrypted & saved!", Toast.LENGTH_SHORT).show() }
+                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_media_decrypted_saved), Toast.LENGTH_SHORT).show() }
                                                                 }.onFailure {
-                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_colon, it.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show() }
                                                                 }
                                                             } else {
                                                                 if (!isMe) {
                                                                     onRequestDownload(mediaIdToUse)
-                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Request sent to file owner!", Toast.LENGTH_SHORT).show() }
+                                                                    coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_request_sent_owner), Toast.LENGTH_SHORT).show() }
                                                                 }
                                                             }
                                                         }
                                                     } catch (e: Exception) {
-                                                        coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                                                        coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show() }
                                                     }
                                                 }
                                             } else {
                                                 onRequestDownload(messageMediaId)
-                                                coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, " Request sent to file owner!", Toast.LENGTH_SHORT).show() }
+                                                coroutineScope.launch(Dispatchers.Main) { Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_request_sent_owner), Toast.LENGTH_SHORT).show() }
                                             }
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    val mediaTypeLabel = when { isImage -> "image"; isVideo -> "video"; else -> "file" }
-                                    val mediaName = resolvedMediaName ?: "$mediaTypeLabel received"
-                                    val fileLabel = "$mediaTypeLabel: $mediaName"
+                                    val mediaTypeLabel = when { isImage -> stringResource(com.freetime.app.R.string.grp_image_lower); isVideo -> stringResource(com.freetime.app.R.string.grp_video_lower); else -> stringResource(com.freetime.app.R.string.grp_file_lower) }
+                                    val mediaName = resolvedMediaName ?: stringResource(com.freetime.app.R.string.grp_media_received, mediaTypeLabel)
+                                    val fileLabel = stringResource(com.freetime.app.R.string.grp_media_label_name, mediaTypeLabel, mediaName)
                                     val approval = mediaDownloadApprovals[msg.mediaId]
                                     if (approval != null) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -3468,16 +3464,16 @@ fun GroupMessagesTab(
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(fileLabel, color = LocalDisplaySettings.current.getAccentColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            Text(" Approved - tap to download", color = Color.LightGray, fontSize = 9.sp)
+                                            Text(stringResource(com.freetime.app.R.string.grp_approved_tap_download), color = Color.LightGray, fontSize = 9.sp)
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Button(onClick = {
                                                 coroutineScope.launch(Dispatchers.IO) {
                                                     try {
                                                         downloadAndSaveMediaFile(approval)
-                                                        coroutineScope.launch(Dispatchers.Main) { android.widget.Toast.makeText(context, "Downloaded", android.widget.Toast.LENGTH_SHORT).show() }
+                                                        coroutineScope.launch(Dispatchers.Main) { android.widget.Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_downloaded), android.widget.Toast.LENGTH_SHORT).show() }
                                                     } catch (e: Exception) { android.util.Log.e("FREETIME_MEDIA", "Manual download error: ${e.message}") }
                                                 }
-                                            }) { Text("Download", fontSize = 12.sp) }
+                                            }) { Text(stringResource(com.freetime.app.R.string.grp_download), fontSize = 12.sp) }
                                         }
                                     } else {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -3485,7 +3481,7 @@ fun GroupMessagesTab(
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(fileLabel, color = LocalDisplaySettings.current.getAccentColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            Text(if (isMe) " Protected - Tap to share" else " Protected - Tap to request", color = Color.LightGray, fontSize = 9.sp)
+                                            Text(if (isMe) stringResource(com.freetime.app.R.string.grp_protected_tap_share) else stringResource(com.freetime.app.R.string.grp_protected_tap_request), color = Color.LightGray, fontSize = 9.sp)
                                         }
                                     }
                                 }
@@ -3522,7 +3518,7 @@ fun GroupMessagesTab(
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
                                     Text(
-                                        "Download Requests:",
+                                        stringResource(com.freetime.app.R.string.grp_download_requests),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = CyberpunkTheme.CyberCyan,
                                         fontWeight = FontWeight.Bold
@@ -3592,7 +3588,7 @@ fun GroupMessagesTab(
             }
         }
         if (typingUsers.isNotEmpty()) {
-            item { Text("${typingUsers.values.joinToString()} is typing...", color = Color.Gray, fontSize = 11.sp, fontStyle = FontStyle.Italic) }
+            item { Text(stringResource(com.freetime.app.R.string.grp_typing, typingUsers.values.joinToString()), color = Color.Gray, fontSize = 11.sp, fontStyle = FontStyle.Italic) }
         }
         }
 
@@ -3616,7 +3612,7 @@ fun GroupMessagesTab(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(onClick = onClearMultiSelect) {
-                            Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.Close, stringResource(com.freetime.app.R.string.grp_close), tint = Color.White, modifier = Modifier.size(22.dp))
                         }
                         Text(
                             "${selectedMessages.size}",
@@ -3627,11 +3623,11 @@ fun GroupMessagesTab(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         IconButton(onClick = onForward) {
-                            Icon(Icons.Default.Forward, "Forward", tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.Forward, stringResource(com.freetime.app.R.string.grp_forward), tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(22.dp))
                         }
                         if (allSelectedAreOwn) {
                             IconButton(onClick = onDeleteSelected) {
-                                Icon(Icons.Default.Delete, "Delete", tint = Color(0xFFFF6B6B), modifier = Modifier.size(22.dp))
+                                Icon(Icons.Default.Delete, stringResource(com.freetime.app.R.string.grp_delete), tint = Color(0xFFFF6B6B), modifier = Modifier.size(22.dp))
                             }
                         }
                     }

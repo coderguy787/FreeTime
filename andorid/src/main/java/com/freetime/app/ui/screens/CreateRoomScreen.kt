@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.ui.components.CyberpunkTheme
 
 // deprecated, rooms merged into groups
@@ -35,13 +36,13 @@ fun CreateRoomScreen(
             modifier = Modifier.padding(32.dp)
         ) {
             Text(
-                " Room Feature Deprecated",
+                stringResource(com.freetime.app.R.string.prof_room_deprecated),
                 color = Color.Yellow,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "Rooms are no longer active. Please use Groups for team collaboration instead.",
+                stringResource(com.freetime.app.R.string.prof_room_deprecated_message),
                 color = CyberpunkTheme.LightGray,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
@@ -50,7 +51,7 @@ fun CreateRoomScreen(
                 onClick = onCancel,
                 colors = ButtonDefaults.buttonColors(containerColor = CyberpunkTheme.PrimaryPurple)
             ) {
-                Text("Back")
+                Text(stringResource(com.freetime.app.R.string.prof_back))
             }
         }
     }

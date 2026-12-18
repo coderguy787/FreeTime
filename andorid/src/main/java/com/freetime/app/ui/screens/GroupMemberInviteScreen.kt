@@ -1,5 +1,7 @@
 package com.freetime.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -63,12 +65,12 @@ fun GroupMemberInviteScreen(
         try {
             val friendsResult = apiService.getFriendsNotInGroup(groupId)
             friendsResult.onSuccess { friends -> availableUsers = friends }
-            friendsResult.onFailure { e -> errorMessage = "Failed to load friends: ${e.message}" }
+            friendsResult.onFailure { e -> errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_friends_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)) }
 
             val groupResult = apiService.getGroupDetails(groupId)
             groupResult.onSuccess { g -> inviteCode = g.inviteCode ?: "" }
         } catch (e: Exception) {
-            errorMessage = "Failed to load data: ${e.message}"
+            errorMessage = context.getString(com.freetime.app.R.string.grp_failed_load_data, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
         } finally {
             isLoading = false
         }
@@ -82,13 +84,13 @@ fun GroupMemberInviteScreen(
                 val result = apiService.inviteToGroup(groupId, userId)
                 result.fold(
                     onSuccess = {
-                        successMessage = "User invited successfully!"
+                        successMessage = context.getString(com.freetime.app.R.string.grp_user_invited)
                         availableUsers = availableUsers.filter { it.userId != userId }
                     },
-                    onFailure = { error -> errorMessage = "Failed to invite: ${error.message}" }
+                    onFailure = { error -> errorMessage = context.getString(com.freetime.app.R.string.grp_failed_invite, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)) }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isInviting = null
             }
@@ -104,12 +106,12 @@ fun GroupMemberInviteScreen(
                 result.fold(
                     onSuccess = { code ->
                         inviteCode = code
-                        successMessage = "One-time code generated! It works exactly once for 24 hours."
+                        successMessage = context.getString(com.freetime.app.R.string.grp_one_time_code_generated)
                     },
-                    onFailure = { e -> errorMessage = "Failed to generate code: ${e.message}" }
+                    onFailure = { e -> errorMessage = context.getString(com.freetime.app.R.string.grp_failed_generate_code, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)) }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isGeneratingCode = false
             }
@@ -125,12 +127,12 @@ fun GroupMemberInviteScreen(
                 result.fold(
                     onSuccess = {
                         inviteCode = ""
-                        successMessage = "Unused join codes revoked."
+                        successMessage = context.getString(com.freetime.app.R.string.grp_unused_codes_revoked_period)
                     },
-                    onFailure = { e -> errorMessage = "Failed to revoke code: ${e.message}" }
+                    onFailure = { e -> errorMessage = context.getString(com.freetime.app.R.string.grp_failed_revoke_code, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)) }
                 )
             } catch (e: Exception) {
-                errorMessage = "Error: ${e.message}"
+                errorMessage = context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error))
             } finally {
                 isRevokingCode = false
             }
@@ -156,10 +158,10 @@ fun GroupMemberInviteScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = accentColor)
+                Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(com.freetime.app.R.string.grp_back), tint = accentColor)
             }
             Text(
-                text = "Invite to $groupName",
+                text = stringResource(com.freetime.app.R.string.grp_invite_to, groupName),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = accentColor
@@ -189,9 +191,9 @@ fun GroupMemberInviteScreen(
             colors = CardDefaults.cardColors(containerColor = CyberpunkTheme.DarkGray.copy(alpha = 0.35f))
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("One-Time Join Code", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = accentColor)
+                Text(stringResource(com.freetime.app.R.string.grp_one_time_join_code), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = accentColor)
                 Text(
-                    "Each code works exactly once and expires after 24 hours.",
+                    stringResource(com.freetime.app.R.string.grp_each_code_once),
                     fontSize = 11.sp,
                     color = CyberpunkTheme.LightGray
                 )
@@ -206,7 +208,7 @@ fun GroupMemberInviteScreen(
                             onValueChange = {},
                             readOnly = true,
                             modifier = Modifier.weight(1f),
-                            label = { Text("Code", color = CyberpunkTheme.LightGray, fontSize = 12.sp) },
+                            label = { Text(stringResource(com.freetime.app.R.string.grp_code), color = CyberpunkTheme.LightGray, fontSize = 12.sp) },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = CyberpunkTheme.CyberCyan,
                                 unfocusedTextColor = CyberpunkTheme.CyberCyan,
@@ -216,14 +218,14 @@ fun GroupMemberInviteScreen(
                         )
                         IconButton(onClick = {
                             clipboardManager.setText(AnnotatedString(inviteCode))
-                            successMessage = "Code copied to clipboard!"
+                            successMessage = context.getString(com.freetime.app.R.string.grp_code_copied_clipboard)
                         }) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = "Copy", tint = CyberpunkTheme.CyberCyan)
+                            Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(com.freetime.app.R.string.grp_copy), tint = CyberpunkTheme.CyberCyan)
                         }
                     }
                 } else {
                     Text(
-                        text = if (isAdmin) "No one-time code yet. Generate one below." else "No one-time code available. Ask an admin to generate one.",
+                        text = if (isAdmin) stringResource(com.freetime.app.R.string.grp_no_code_yet_admin) else stringResource(com.freetime.app.R.string.grp_no_code_available_admin),
                         color = CyberpunkTheme.LightGray,
                         fontSize = 13.sp
                     )
@@ -239,7 +241,7 @@ fun GroupMemberInviteScreen(
                             if (isGeneratingCode) CircularProgressIndicator(Modifier.size(14.dp), color = CyberpunkTheme.DarkBlack, strokeWidth = 2.dp)
                             else Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(4.dp))
-                            Text(if (inviteCode.isBlank()) "Generate Code" else "Regenerate", fontSize = 12.sp)
+                            Text(if (inviteCode.isBlank()) stringResource(com.freetime.app.R.string.grp_generate_code) else stringResource(com.freetime.app.R.string.grp_regenerate), fontSize = 12.sp)
                         }
                         if (inviteCode.isNotBlank()) {
                             Button(
@@ -251,7 +253,7 @@ fun GroupMemberInviteScreen(
                                 if (isRevokingCode) CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
                                 else Icon(Icons.Filled.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.size(4.dp))
-                                Text("Revoke", fontSize = 12.sp)
+                                Text(stringResource(com.freetime.app.R.string.grp_revoke), fontSize = 12.sp)
                             }
                         }
                     }
@@ -262,9 +264,9 @@ fun GroupMemberInviteScreen(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search friends...", color = CyberpunkTheme.LightGray) },
+            placeholder = { Text(stringResource(com.freetime.app.R.string.grp_search_friends_placeholder), color = CyberpunkTheme.LightGray) },
             modifier = Modifier.fillMaxWidth(),
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search", tint = accentColor) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(com.freetime.app.R.string.grp_search), tint = accentColor) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
@@ -280,7 +282,7 @@ fun GroupMemberInviteScreen(
         } else if (filteredUsers.isEmpty()) {
             Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Text(
-                    text = if (searchQuery.isNotBlank()) "No friends found" else "All your friends are already in this group",
+                    text = if (searchQuery.isNotBlank()) stringResource(com.freetime.app.R.string.grp_no_friends_found) else stringResource(com.freetime.app.R.string.grp_all_friends_in_group),
                     color = CyberpunkTheme.LightGray,
                     fontSize = 15.sp
                 )
@@ -358,7 +360,7 @@ fun UserInviteCard(
                         fontSize = 14.sp
                     )
                     Text(
-                        text = if (user.isOnline) "Online" else "Offline",
+                        text = if (user.isOnline) stringResource(com.freetime.app.R.string.grp_online) else stringResource(com.freetime.app.R.string.grp_offline),
                         color = if (user.isOnline) Color(0xFF00FF00) else CyberpunkTheme.LightGray,
                         fontSize = 12.sp
                     )
@@ -378,9 +380,9 @@ fun UserInviteCard(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Icon(Icons.Filled.PersonAdd, contentDescription = "Invite", modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.PersonAdd, contentDescription = stringResource(com.freetime.app.R.string.grp_invite_button), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.size(4.dp))
-                    Text("Invite", color = CyberpunkTheme.DarkBlack)
+                    Text(stringResource(com.freetime.app.R.string.grp_invite_button), color = CyberpunkTheme.DarkBlack)
                 }
             }
         }

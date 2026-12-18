@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.api.BadgeDetail
 import com.freetime.app.ui.theme.DarkBlack
 import com.freetime.app.ui.theme.DarkCard
@@ -85,6 +86,8 @@ fun UserProfileScreen(
     var expandedSection by remember { mutableStateOf("stats") }
     val userBadges = remember { mutableListOf<BadgeDetail>() }
     var isLoadingBadges by remember { mutableStateOf(false) }
+    val activeFallback = stringResource(com.freetime.app.R.string.prof_active)
+    val lastSeenFallback = stringResource(com.freetime.app.R.string.prof_last_seen_recently)
 
     Column(
         modifier = Modifier
@@ -101,11 +104,11 @@ fun UserProfileScreen(
             IconButton(onClick = onNavigateBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(com.freetime.app.R.string.prof_back),
                     tint = White
                 )
             }
-            Text(text = "Profile", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(com.freetime.app.R.string.prof_profile_title), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
 
         // Header card
@@ -147,7 +150,7 @@ fun UserProfileScreen(
                         Spacer(Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.Filled.Verified,
-                            contentDescription = "Verified",
+                            contentDescription = stringResource(com.freetime.app.R.string.prof_verified),
                             tint = PrimaryMagenta,
                             modifier = Modifier.size(18.dp)
                         )
@@ -160,8 +163,8 @@ fun UserProfileScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 StatusItem(
-                    status = profile.status.ifBlank { "Active" },
-                    label = profile.lastSeen.ifBlank { "Last seen recently" },
+                    status = profile.status.ifBlank { activeFallback },
+                    label = profile.lastSeen.ifBlank { lastSeenFallback },
                     icon = Icons.Filled.Star,
                     iconTint = SuccessGreen
                 )
@@ -184,38 +187,38 @@ fun UserProfileScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            ActionButton(icon = Icons.Filled.Phone, label = "Call", onClick = onCall)
-            ActionButton(icon = Icons.Filled.Videocam, label = "Video", onClick = onVideo)
-            ActionButton(icon = Icons.Filled.Chat, label = "Message", onClick = onMessage)
-            ActionButton(icon = Icons.Filled.Share, label = "Share", onClick = {})
+            ActionButton(icon = Icons.Filled.Phone, label = stringResource(com.freetime.app.R.string.prof_call), onClick = onCall)
+            ActionButton(icon = Icons.Filled.Videocam, label = stringResource(com.freetime.app.R.string.prof_video), onClick = onVideo)
+            ActionButton(icon = Icons.Filled.Chat, label = stringResource(com.freetime.app.R.string.prof_message), onClick = onMessage)
+            ActionButton(icon = Icons.Filled.Share, label = stringResource(com.freetime.app.R.string.prof_share), onClick = {})
         }
 
         // Stats section
         ExpandableSection(
-            title = "Statistics",
+            title = stringResource(com.freetime.app.R.string.prof_statistics),
             isExpanded = expandedSection == "stats",
             onToggle = { expandedSection = if (expandedSection == "stats") "" else "stats" }
         ) {
             StatisticItem(
                 value = "${profile.sharedChats}",
-                label = "Shared chats",
+                label = stringResource(com.freetime.app.R.string.prof_shared_chats),
                 icon = Icons.Filled.Chat
             )
             StatisticItem(
                 value = "${profile.totalMessages}",
-                label = "Messages",
+                label = stringResource(com.freetime.app.R.string.prof_messages_stat),
                 icon = Icons.Filled.Edit
             )
             StatisticItem(
                 value = "${profile.commonGroups}",
-                label = "Common groups",
+                label = stringResource(com.freetime.app.R.string.prof_common_groups),
                 icon = Icons.Filled.Group
             )
         }
 
         // Badges section
         ExpandableSection(
-            title = "Badges (${userBadges.size})",
+            title = stringResource(com.freetime.app.R.string.prof_badges_count, userBadges.size),
             isExpanded = expandedSection == "badges",
             onToggle = { expandedSection = if (expandedSection == "badges") "" else "badges" }
         ) {
@@ -242,9 +245,9 @@ fun UserProfileScreen(
                     )
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("No badges yet", color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(com.freetime.app.R.string.prof_no_badges), color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Text(
-                            "Earn badges by staying active",
+                            stringResource(com.freetime.app.R.string.prof_earn_badges),
                             color = White.copy(alpha = 0.55f),
                             fontSize = 12.sp
                         )
@@ -279,18 +282,18 @@ fun UserProfileScreen(
 
         // Privacy section
         ExpandableSection(
-            title = "Privacy",
+            title = stringResource(com.freetime.app.R.string.prof_privacy),
             isExpanded = expandedSection == "privacy",
             onToggle = { expandedSection = if (expandedSection == "privacy") "" else "privacy" }
         ) {
             PrivacyOption(
-                label = if (isMuted) "Unmute notifications" else "Mute notifications",
+                label = if (isMuted) stringResource(com.freetime.app.R.string.prof_unmute_notifications) else stringResource(com.freetime.app.R.string.prof_mute_notifications),
                 enabled = isMuted,
                 onChange = { isMuted = it }
             )
             SettingToggle(
-                title = "Block User",
-                subtitle = if (isBlocked) "This user is blocked" else "Stop this user from contacting you",
+                title = stringResource(com.freetime.app.R.string.prof_block_user),
+                subtitle = if (isBlocked) stringResource(com.freetime.app.R.string.prof_user_blocked) else stringResource(com.freetime.app.R.string.prof_block_subtitle),
                 isEnabled = isBlocked,
                 onChange = {
                     isBlocked = it
@@ -300,8 +303,8 @@ fun UserProfileScreen(
                 dangerTint = true
             )
             SettingToggle(
-                title = "Hide Online Status",
-                subtitle = "Don't show when you're active",
+                title = stringResource(com.freetime.app.R.string.prof_hide_online_status),
+                subtitle = stringResource(com.freetime.app.R.string.prof_hide_online_subtitle),
                 isEnabled = false,
                 onChange = {},
                 icon = Icons.Filled.VisibilityOff,
@@ -309,10 +312,10 @@ fun UserProfileScreen(
             )
         }
 
-        InfoSection(title = "About") {
+        InfoSection(title = stringResource(com.freetime.app.R.string.prof_about)) {
             StatusItem(
                 status = "FreeTime",
-                label = "End-to-end encrypted messaging",
+                label = stringResource(com.freetime.app.R.string.prof_e2e_messaging),
                 icon = Icons.Filled.Lock,
                 iconTint = PrimaryMagenta
             )
@@ -325,17 +328,17 @@ fun UserProfileScreen(
         AlertDialog(
             onDismissRequest = { showBlockDialog = false },
             containerColor = DarkCard,
-            title = { Text("Block ${profile.name}?", color = White, fontSize = 18.sp) },
+            title = { Text(stringResource(com.freetime.app.R.string.prof_block_confirm_title, profile.name), color = White, fontSize = 18.sp) },
             text = {
                 Text(
-                    "They will not be able to message or call you, and you will not appear in their chats.",
+                    stringResource(com.freetime.app.R.string.prof_block_confirm_message),
                     color = White.copy(alpha = 0.8f),
                     fontSize = 14.sp
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showBlockDialog = false }) {
-                    Text("Block", color = ErrorRed, fontWeight = FontWeight.Bold)
+                    Text(stringResource(com.freetime.app.R.string.prof_block), color = ErrorRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -343,7 +346,7 @@ fun UserProfileScreen(
                     isBlocked = false
                     showBlockDialog = false
                 }) {
-                    Text("Cancel", color = White.copy(alpha = 0.7f))
+                    Text(stringResource(com.freetime.app.R.string.prof_cancel), color = White.copy(alpha = 0.7f))
                 }
             }
         )
@@ -406,7 +409,7 @@ fun ExpandableSection(
                 )
                 Icon(
                     imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = if (isExpanded) "Collapse" else "Expand",
+                    contentDescription = if (isExpanded) stringResource(com.freetime.app.R.string.prof_collapse) else stringResource(com.freetime.app.R.string.prof_expand),
                     tint = White.copy(alpha = 0.6f)
                 )
             }

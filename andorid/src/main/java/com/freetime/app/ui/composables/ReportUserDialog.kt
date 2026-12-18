@@ -1,5 +1,7 @@
 package com.freetime.app.ui.composables
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,14 +42,15 @@ fun ReportUserDialog(
     var isSubmitting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Reason IDs stay in English (they are sent to the moderation API); labels/descriptions are localized at render below.
     val reportReasons = listOf(
-        "Harassment or bullying" to "The user is harassing, insulting, or bullying me or others",
-        "Hate speech" to "The user is using hate speech or discriminatory language",
-        "Spam" to "The user is sending spam or unwanted messages",
-        "Inappropriate content" to "The user is sharing inappropriate or offensive content",
-        "Scam or fraud" to "The user is attempting to scam or defraud me",
-        "Impersonation" to "The user is impersonating someone else",
-        "Other" to "Another reason not listed above"
+        "Harassment or bullying",
+        "Hate speech",
+        "Spam",
+        "Inappropriate content",
+        "Scam or fraud",
+        "Impersonation",
+        "Other"
     )
 
     // report user dialog
@@ -78,7 +81,7 @@ fun ReportUserDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Report User",
+                        stringResource(com.freetime.app.R.string.grp_report_user),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -89,7 +92,7 @@ fun ReportUserDialog(
                     ) {
                         Icon(
                             Icons.Filled.Close,
-                            "Close",
+                            stringResource(com.freetime.app.R.string.grp_close),
                             tint = Color.White
                         )
                     }
@@ -98,7 +101,7 @@ fun ReportUserDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    "Reporting: $userName",
+                    stringResource(com.freetime.app.R.string.grp_reporting_user, userName),
                     fontSize = 14.sp,
                     color = Color(0xFFB0B0B0)
                 )
@@ -113,7 +116,7 @@ fun ReportUserDialog(
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF662A2A))
                     ) {
                         Text(
-                            error ?: "Unknown error",
+                            error ?: stringResource(com.freetime.app.R.string.grp_unknown_error),
                             color = Color(0xFFFF6B6B),
                             modifier = Modifier.padding(12.dp),
                             fontSize = 12.sp
@@ -122,7 +125,7 @@ fun ReportUserDialog(
                 }
 
                 Text(
-                    "Select Reason *",
+                    stringResource(com.freetime.app.R.string.grp_select_reason),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -135,7 +138,7 @@ fun ReportUserDialog(
                         .background(Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
                         .padding(8.dp)
                 ) {
-                    reportReasons.forEach { (reason, description) ->
+                    reportReasons.forEach { reason ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -153,13 +156,31 @@ fun ReportUserDialog(
                             )
                             Column(modifier = Modifier.padding(start = 12.dp)) {
                                 Text(
-                                    reason,
+                                    when (reason) {
+                                        "Harassment or bullying" -> stringResource(com.freetime.app.R.string.grp_report_harassment)
+                                        "Hate speech" -> stringResource(com.freetime.app.R.string.grp_report_hate_speech)
+                                        "Spam" -> stringResource(com.freetime.app.R.string.grp_report_spam)
+                                        "Inappropriate content" -> stringResource(com.freetime.app.R.string.grp_report_inappropriate)
+                                        "Scam or fraud" -> stringResource(com.freetime.app.R.string.grp_report_scam)
+                                        "Impersonation" -> stringResource(com.freetime.app.R.string.grp_report_impersonation)
+                                        "Other" -> stringResource(com.freetime.app.R.string.grp_report_other)
+                                        else -> reason
+                                    },
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color.White
                                 )
                                 Text(
-                                    description,
+                                    when (reason) {
+                                        "Harassment or bullying" -> stringResource(com.freetime.app.R.string.grp_report_harassment_desc)
+                                        "Hate speech" -> stringResource(com.freetime.app.R.string.grp_report_hate_speech_desc)
+                                        "Spam" -> stringResource(com.freetime.app.R.string.grp_report_spam_desc)
+                                        "Inappropriate content" -> stringResource(com.freetime.app.R.string.grp_report_inappropriate_desc)
+                                        "Scam or fraud" -> stringResource(com.freetime.app.R.string.grp_report_scam_desc)
+                                        "Impersonation" -> stringResource(com.freetime.app.R.string.grp_report_impersonation_desc)
+                                        "Other" -> stringResource(com.freetime.app.R.string.grp_report_other_desc)
+                                        else -> ""
+                                    },
                                     fontSize = 12.sp,
                                     color = Color(0xFFB0B0B0),
                                     modifier = Modifier.padding(top = 4.dp)
@@ -172,7 +193,7 @@ fun ReportUserDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    "Additional Details (Optional)",
+                    stringResource(com.freetime.app.R.string.grp_additional_details_optional),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -185,7 +206,7 @@ fun ReportUserDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(100.dp),
-                    placeholder = { Text("Please provide any additional details...", color = Color.Gray) },
+                    placeholder = { Text(stringResource(com.freetime.app.R.string.grp_additional_details_placeholder), color = Color.Gray) },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color(0xFFFF00FF),
@@ -213,13 +234,13 @@ fun ReportUserDialog(
                         ),
                         enabled = !isSubmitting
                     ) {
-                        Text("Cancel", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(stringResource(com.freetime.app.R.string.grp_cancel), color = Color.White, fontWeight = FontWeight.Bold)
                     }
 
                     Button(
                         onClick = {
                             if (selectedReason.isEmpty()) {
-                                error = "Please select a reason"
+                                error = context.getString(com.freetime.app.R.string.grp_please_select_reason)
                                 return@Button
                             }
 
@@ -240,14 +261,14 @@ fun ReportUserDialog(
                                             Log.d("REPORT_USER", " User reported successfully: $reportId")
                                             Toast.makeText(
                                                 context,
-                                                "Report submitted successfully",
+                                                context.getString(com.freetime.app.R.string.grp_report_submitted),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                             onDismiss()
                                         },
                                         onFailure = { ex ->
                                             Log.e("REPORT_USER", " Failed to report user: ${ex.message}")
-                                            error = ex.message ?: "Failed to submit report"
+                                            error = ex.message ?: context.getString(com.freetime.app.R.string.grp_failed_submit_report)
                                         }
                                     )
                                 } finally {
@@ -270,7 +291,7 @@ fun ReportUserDialog(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Report", color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text(stringResource(com.freetime.app.R.string.grp_report_button), color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -278,7 +299,7 @@ fun ReportUserDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    "Your report helps us keep FreeTime safe. All reports are reviewed by our moderation team.",
+                    stringResource(com.freetime.app.R.string.grp_report_safety_note),
                     fontSize = 12.sp,
                     color = Color(0xFF808080),
                     modifier = Modifier

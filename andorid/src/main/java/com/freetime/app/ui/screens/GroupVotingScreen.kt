@@ -1,5 +1,7 @@
 package com.freetime.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -54,10 +56,10 @@ fun GroupVotingScreen(
             try {
                 val result = apiService.getActiveGroupVotes(groupId)
                 result.onSuccess { activeVotes -> votes = activeVotes }
-                    .onFailure { e -> errorMessage = e.message ?: "Failed to load votes" }
+                    .onFailure { e -> errorMessage = e.message ?: context.getString(com.freetime.app.R.string.grp_failed_load_votes) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                errorMessage = e.message ?: "Error loading votes"
+                errorMessage = e.message ?: context.getString(com.freetime.app.R.string.grp_error_loading_votes)
             } finally {
                 isLoading = false
             }
@@ -80,17 +82,17 @@ fun GroupVotingScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.ArrowBack, "Back", tint = accentColor)
+                Icon(Icons.Default.ArrowBack, stringResource(com.freetime.app.R.string.grp_back), tint = accentColor)
             }
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Default.HowToVote, null, tint = accentColor, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Group Deletion Votes", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
-                Text("Democratic group deletion requires >50% approval", fontSize = 11.sp, color = CyberpunkTheme.LightGray)
+                Text(stringResource(com.freetime.app.R.string.grp_group_deletion_votes), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                Text(stringResource(com.freetime.app.R.string.grp_deletion_requires_approval), fontSize = 11.sp, color = CyberpunkTheme.LightGray)
             }
             IconButton(onClick = { loadVotes() }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.Refresh, "Refresh", tint = CyberpunkTheme.CyberCyan)
+                Icon(Icons.Default.Refresh, stringResource(com.freetime.app.R.string.grp_refresh), tint = CyberpunkTheme.CyberCyan)
             }
         }
 
@@ -129,8 +131,8 @@ fun GroupVotingScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.HowToVote, null, tint = Color.Gray, modifier = Modifier.size(64.dp))
-                    Text("No Active Votes", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                    Text("There are no active deletion votes\nfor this group right now.", fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center)
+                    Text(stringResource(com.freetime.app.R.string.grp_no_active_votes), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                    Text(stringResource(com.freetime.app.R.string.grp_no_active_votes_desc), fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center)
                 }
             }
         } else {
@@ -152,14 +154,14 @@ fun GroupVotingScreen(
                                 try {
                                     val result = apiService.castGroupDeletionVote(groupId, vote.voteId, approve = true)
                                     result.onSuccess {
-                                        successMessage = "Your approval was recorded."
+                                        successMessage = context.getString(com.freetime.app.R.string.grp_approval_recorded)
                                         loadVotes()
                                     }.onFailure { e ->
-                                        errorMessage = e.message ?: "Failed to cast vote"
+                                        errorMessage = e.message ?: context.getString(com.freetime.app.R.string.grp_failed_cast_vote)
                                     }
                                 } catch (e: Exception) {
                                     if (e is kotlinx.coroutines.CancellationException) throw e
-                                    errorMessage = e.message ?: "Error"
+                                    errorMessage = e.message ?: context.getString(com.freetime.app.R.string.grp_error_word)
                                 } finally {
                                     isVoting = false
                                 }
@@ -173,14 +175,14 @@ fun GroupVotingScreen(
                                 try {
                                     val result = apiService.castGroupDeletionVote(groupId, vote.voteId, approve = false)
                                     result.onSuccess {
-                                        successMessage = "Your rejection was recorded."
+                                        successMessage = context.getString(com.freetime.app.R.string.grp_rejection_recorded)
                                         loadVotes()
                                     }.onFailure { e ->
-                                        errorMessage = e.message ?: "Failed to cast vote"
+                                        errorMessage = e.message ?: context.getString(com.freetime.app.R.string.grp_failed_cast_vote)
                                     }
                                 } catch (e: Exception) {
                                     if (e is kotlinx.coroutines.CancellationException) throw e
-                                    errorMessage = e.message ?: "Error"
+                                    errorMessage = e.message ?: context.getString(com.freetime.app.R.string.grp_error_word)
                                 } finally {
                                     isVoting = false
                                 }
@@ -219,12 +221,12 @@ private fun DeletionVoteCard(
     }
     val timeLeft = run {
         val remaining = vote.expiresAt - currentTime
-        if (remaining <= 0) "Expired"
+        if (remaining <= 0) stringResource(com.freetime.app.R.string.grp_expired)
         else {
             val hours = remaining / 3_600_000
             val minutes = (remaining % 3_600_000) / 60_000
-            if (hours > 0) "${hours}h ${minutes}m left"
-            else "${minutes}m left"
+            if (hours > 0) stringResource(com.freetime.app.R.string.grp_time_left_hm, hours, minutes)
+            else stringResource(com.freetime.app.R.string.grp_time_left_m, minutes)
         }
     }
 
@@ -238,8 +240,8 @@ private fun DeletionVoteCard(
                 Icon(Icons.Default.Warning, null, tint = Color(0xFFFF6B35), modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Group Deletion Vote", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFFF6B35))
-                    Text("Initiated by @${vote.initiatedByUsername}", fontSize = 11.sp, color = CyberpunkTheme.LightGray)
+                    Text(stringResource(com.freetime.app.R.string.grp_group_deletion_vote), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFFF6B35))
+                    Text(stringResource(com.freetime.app.R.string.grp_initiated_by, vote.initiatedByUsername), fontSize = 11.sp, color = CyberpunkTheme.LightGray)
                 }
                 Surface(shape = RoundedCornerShape(4.dp), color = Color(0xFF1A1A2E)) {
                     Text(timeLeft, fontSize = 10.sp, color = CyberpunkTheme.CyberCyan,
@@ -250,16 +252,16 @@ private fun DeletionVoteCard(
             Divider(color = accentColor.copy(alpha = 0.2f))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                VoteStat("Total Members", vote.totalMembers.toString(), CyberpunkTheme.LightGray)
-                VoteStat("Approved", vote.approvingVotes.toString(), Color(0xFF4CAF50))
-                VoteStat("Rejected", vote.rejectingVotes.toString(), Color(0xFFEF5350))
-                VoteStat("Approval", "${approvePercent}%", accentColor)
+                VoteStat(stringResource(com.freetime.app.R.string.grp_total_members), vote.totalMembers.toString(), CyberpunkTheme.LightGray)
+                VoteStat(stringResource(com.freetime.app.R.string.grp_approved_stat), vote.approvingVotes.toString(), Color(0xFF4CAF50))
+                VoteStat(stringResource(com.freetime.app.R.string.grp_rejected_stat), vote.rejectingVotes.toString(), Color(0xFFEF5350))
+                VoteStat(stringResource(com.freetime.app.R.string.grp_approval_stat), stringResource(com.freetime.app.R.string.grp_percent_value, approvePercent), accentColor)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Progress to 50% threshold", fontSize = 11.sp, color = CyberpunkTheme.LightGray)
-                    Text("${approvePercent}% / 50% needed", fontSize = 11.sp, color = accentColor)
+                    Text(stringResource(com.freetime.app.R.string.grp_progress_threshold), fontSize = 11.sp, color = CyberpunkTheme.LightGray)
+                    Text(stringResource(com.freetime.app.R.string.grp_percent_needed, approvePercent), fontSize = 11.sp, color = accentColor)
                 }
                 Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF1A1A2E))) {
                     Box(modifier = Modifier.fillMaxWidth(approvePercent / 100f).fillMaxHeight()
@@ -273,7 +275,7 @@ private fun DeletionVoteCard(
                     Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CheckCircle, null, tint = CyberpunkTheme.CyberCyan, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("You have already voted", fontSize = 13.sp, color = CyberpunkTheme.CyberCyan, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(com.freetime.app.R.string.grp_you_already_voted), fontSize = 13.sp, color = CyberpunkTheme.CyberCyan, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
@@ -288,7 +290,7 @@ private fun DeletionVoteCard(
                         else {
                             Icon(Icons.Default.ThumbUp, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Approve", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(stringResource(com.freetime.app.R.string.grp_approve), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                     ElevatedButton(
@@ -301,7 +303,7 @@ private fun DeletionVoteCard(
                         else {
                             Icon(Icons.Default.ThumbDown, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Reject", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(stringResource(com.freetime.app.R.string.grp_reject), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }

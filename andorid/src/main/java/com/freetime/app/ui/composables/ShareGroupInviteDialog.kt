@@ -1,5 +1,7 @@
 package com.freetime.app.ui.composables
 
+import androidx.compose.ui.res.stringResource
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -42,12 +44,13 @@ fun ShareGroupInviteDialog(
     // share dialog for group invites
     val deepLink = "freetime://group/invite/$groupId"
     val webLink = "https://freetime.publicvm.com:8443/group/invite/$inviteCode"
-    val shareMessage = "Join my group '$groupName' on FreeTime! $webLink"
+    val shareMessage = stringResource(com.freetime.app.R.string.grp_join_group_share, groupName, webLink)
 
     var copiedLink by remember { mutableStateOf<String?>(null) }
     var selectedExpiration by remember { mutableStateOf("24hours") }
     var generatedLink by remember { mutableStateOf(webLink) }
-    var expiryText by remember { mutableStateOf("Expires in 24 hours") }
+    val expiresIn24hText = stringResource(com.freetime.app.R.string.grp_expires_in_24h)
+    var expiryText by remember { mutableStateOf(expiresIn24hText) }
     var isGeneratingLink by remember { mutableStateOf(false) }
     var showExpirationPicker by remember { mutableStateOf(true) }
 
@@ -60,17 +63,17 @@ fun ShareGroupInviteDialog(
                 result.onSuccess { inviteLink ->
                     generatedLink = inviteLink.shareLink
                     val expiryTime = if (selectedExpiration == "24hours") {
-                        "Expires in 24 hours"
+                        context.getString(com.freetime.app.R.string.grp_expires_in_24h)
                     } else {
-                        "Never expires"
+                        context.getString(com.freetime.app.R.string.grp_never_expires)
                     }
                     expiryText = expiryTime
                 }.onFailure { error ->
-                    Toast.makeText(context, "Failed to generate link: ${error.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_failed_generate_link, error.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                 }
                 isGeneratingLink = false
             } catch (e: Exception) {
-                Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_error_colon, e.message ?: context.getString(com.freetime.app.R.string.grp_unknown_error)), Toast.LENGTH_SHORT).show()
                 isGeneratingLink = false
             }
         }
@@ -91,14 +94,14 @@ fun ShareGroupInviteDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Share Group Invite",
+                    stringResource(com.freetime.app.R.string.grp_share_group_invite),
                     style = MaterialTheme.typography.headlineSmall,
                     color = Color(0xFFFF00FF)
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(com.freetime.app.R.string.grp_close),
                         tint = Color(0xFFFF00FF)
                     )
                 }
@@ -112,7 +115,7 @@ fun ShareGroupInviteDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    "Share this group invitation with friends across social platforms or copy the link",
+                    stringResource(com.freetime.app.R.string.grp_share_invite_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFFB0B0B0)
                 )
@@ -136,7 +139,7 @@ fun ShareGroupInviteDialog(
                             color = Color.White
                         )
                         Text(
-                            "Invite Code: $inviteCode",
+                            stringResource(com.freetime.app.R.string.grp_invite_code_colon, inviteCode),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF80FF00)
                         )
@@ -145,7 +148,7 @@ fun ShareGroupInviteDialog(
 
                 if (showExpirationPicker) {
                     Text(
-                        "Link Expiration",
+                        stringResource(com.freetime.app.R.string.grp_link_expiration),
                         style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFFFF00FF)
                     )
@@ -175,12 +178,12 @@ fun ShareGroupInviteDialog(
                             ) {
                                 Column {
                                     Text(
-                                        "24 Hour Expiry",
+                                        stringResource(com.freetime.app.R.string.grp_24h_expiry),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = Color.White
                                     )
                                     Text(
-                                        "Link expires after 24 hours",
+                                        stringResource(com.freetime.app.R.string.grp_link_expires_24h),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color(0xFFB0B0B0)
                                     )
@@ -216,12 +219,12 @@ fun ShareGroupInviteDialog(
                             ) {
                                 Column {
                                     Text(
-                                        "Never Expires",
+                                        stringResource(com.freetime.app.R.string.grp_never_expires_title),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = Color.White
                                     )
                                     Text(
-                                        "Link works indefinitely",
+                                        stringResource(com.freetime.app.R.string.grp_link_works_indefinitely),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color(0xFFB0B0B0)
                                     )
@@ -255,7 +258,7 @@ fun ShareGroupInviteDialog(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
-                        Text(if (isGeneratingLink) "Generating..." else "Generate Link")
+                        Text(if (isGeneratingLink) stringResource(com.freetime.app.R.string.grp_generating_link) else stringResource(com.freetime.app.R.string.grp_generate_link))
                     }
                 } else {
                     Surface(
@@ -272,7 +275,7 @@ fun ShareGroupInviteDialog(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                "Link Generated",
+                                stringResource(com.freetime.app.R.string.grp_link_generated),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color(0xFF80FF00)
                             )
@@ -289,14 +292,14 @@ fun ShareGroupInviteDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Change Expiration",
+                            stringResource(com.freetime.app.R.string.grp_change_expiration),
                             color = Color(0xFFFF00FF)
                         )
                     }
                 }
 
                 Text(
-                    "Web Link (for social media)",
+                    stringResource(com.freetime.app.R.string.grp_web_link_social),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color(0xFFFF00FF)
                 )
@@ -332,14 +335,14 @@ fun ShareGroupInviteDialog(
                         IconButton(
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(generatedLink))
-                                copiedLink = "Web link"
-                                Toast.makeText(context, "Web link copied!", Toast.LENGTH_SHORT).show()
+                                copiedLink = context.getString(com.freetime.app.R.string.grp_web_link_label)
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_web_link_copied), Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
-                                contentDescription = "Copy",
+                                contentDescription = stringResource(com.freetime.app.R.string.grp_copy),
                                 tint = Color(0xFF80FF00)
                             )
                         }
@@ -347,7 +350,7 @@ fun ShareGroupInviteDialog(
                 }
 
                 Text(
-                    "Deep Link (for FreeTime app)",
+                    stringResource(com.freetime.app.R.string.grp_deep_link_app),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color(0xFFFF00FF)
                 )
@@ -383,14 +386,14 @@ fun ShareGroupInviteDialog(
                         IconButton(
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(deepLink))
-                                copiedLink = "Deep link"
-                                Toast.makeText(context, "Deep link copied!", Toast.LENGTH_SHORT).show()
+                                copiedLink = context.getString(com.freetime.app.R.string.grp_deep_link_label)
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_deep_link_copied), Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
-                                contentDescription = "Copy",
+                                contentDescription = stringResource(com.freetime.app.R.string.grp_copy),
                                 tint = Color(0xFF80FF00)
                             )
                         }
@@ -398,7 +401,7 @@ fun ShareGroupInviteDialog(
                 }
 
                 Text(
-                    "Share on Social Media",
+                    stringResource(com.freetime.app.R.string.grp_share_social),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color(0xFFFF00FF)
                 )
@@ -409,13 +412,13 @@ fun ShareGroupInviteDialog(
                 ) {
                     Button(
                         onClick = {
-                            val shareMsg = "Join my group '$groupName' on FreeTime! $generatedLink"
+                            val shareMsg = context.getString(com.freetime.app.R.string.grp_join_group_share, groupName, generatedLink)
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Join my FreeTime group!")
+                                putExtra(Intent.EXTRA_SUBJECT, context.getString(com.freetime.app.R.string.grp_join_my_freetime_group))
                                 putExtra(Intent.EXTRA_TEXT, shareMsg)
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Share group invite via"))
+                            context.startActivity(Intent.createChooser(shareIntent, context.getString(com.freetime.app.R.string.grp_share_group_invite_via)))
                             onDismiss()
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -427,17 +430,17 @@ fun ShareGroupInviteDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Share",
+                            contentDescription = stringResource(com.freetime.app.R.string.grp_share),
                             modifier = Modifier
                                 .size(20.dp)
                                 .padding(end = 8.dp)
                         )
-                        Text("Share to All Platforms")
+                        Text(stringResource(com.freetime.app.R.string.grp_share_to_all_platforms))
                     }
 
                     Button(
                         onClick = {
-                            val shareMsg = "Join my group '$groupName' on FreeTime! $generatedLink"
+                            val shareMsg = context.getString(com.freetime.app.R.string.grp_join_group_share, groupName, generatedLink)
                             val whatsappIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 setPackage("com.whatsapp")
@@ -447,7 +450,7 @@ fun ShareGroupInviteDialog(
                                 context.startActivity(whatsappIntent)
                                 onDismiss()
                             } catch (e: Exception) {
-                                Toast.makeText(context, "WhatsApp not installed", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_whatsapp_not_installed), Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -457,12 +460,12 @@ fun ShareGroupInviteDialog(
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Share via WhatsApp")
+                        Text(stringResource(com.freetime.app.R.string.grp_share_via_whatsapp))
                     }
 
                     Button(
                         onClick = {
-                            val shareMsg = "Join my group '$groupName' on FreeTime! $generatedLink"
+                            val shareMsg = context.getString(com.freetime.app.R.string.grp_join_group_share, groupName, generatedLink)
                             val telegramIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 setPackage("org.telegram.messenger")
@@ -472,7 +475,7 @@ fun ShareGroupInviteDialog(
                                 context.startActivity(telegramIntent)
                                 onDismiss()
                             } catch (e: Exception) {
-                                Toast.makeText(context, "Telegram not installed", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(com.freetime.app.R.string.grp_telegram_not_installed), Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -482,7 +485,7 @@ fun ShareGroupInviteDialog(
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Share via Telegram")
+                        Text(stringResource(com.freetime.app.R.string.grp_share_via_telegram))
                     }
                 }
             }
@@ -496,7 +499,7 @@ fun ShareGroupInviteDialog(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Done")
+                Text(stringResource(com.freetime.app.R.string.grp_done))
             }
         },
         containerColor = Color(0xFF1A1A1A),

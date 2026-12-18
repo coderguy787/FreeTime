@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.freetime.app.ui.theme.CyberpunkTheme
 
 @Composable
@@ -140,7 +141,7 @@ fun MessageContextMenu(
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
                         WhatsAppMenuAction(
                             icon = Icons.AutoMirrored.Filled.Reply,
-                            label = "Reply",
+                            label = stringResource(com.freetime.app.R.string.chat_reply),
                             iconTint = CyberpunkTheme.CyberCyan
                         ) {
                             onReply(); onDismiss()
@@ -148,14 +149,14 @@ fun MessageContextMenu(
 
                         WhatsAppMenuAction(
                             icon = Icons.Default.ContentCopy,
-                            label = "Copy"
+                            label = stringResource(com.freetime.app.R.string.chat_copy)
                         ) {
                             onCopy(); onDismiss()
                         }
 
                         WhatsAppMenuAction(
                             icon = Icons.AutoMirrored.Filled.Forward,
-                            label = "Forward",
+                            label = stringResource(com.freetime.app.R.string.chat_forward),
                             iconTint = CyberpunkTheme.CyberCyan
                         ) {
                             onForward(); onDismiss()
@@ -164,7 +165,7 @@ fun MessageContextMenu(
                         if (hasPublicMedia) {
                             WhatsAppMenuAction(
                                 icon = Icons.Default.Download,
-                                label = "Download",
+                                label = stringResource(com.freetime.app.R.string.chat_download),
                                 iconTint = Color(0xFF00FF88)
                             ) {
                                 onDownload(); onDismiss()
@@ -173,7 +174,7 @@ fun MessageContextMenu(
 
                         WhatsAppMenuAction(
                             icon = Icons.Default.CheckCircleOutline,
-                            label = "Select",
+                            label = stringResource(com.freetime.app.R.string.chat_select),
                             iconTint = Color(0xFF00C9FF)
                         ) {
                             onSelect(); onDismiss()
@@ -187,7 +188,7 @@ fun MessageContextMenu(
                             )
                             WhatsAppMenuAction(
                                 icon = Icons.Default.Delete,
-                                label = "Delete",
+                                label = stringResource(com.freetime.app.R.string.chat_delete),
                                 iconTint = Color(0xFFFF4444),
                                 textColor = Color(0xFFFF4444)
                             ) {
@@ -205,14 +206,14 @@ fun MessageContextMenu(
                                     .padding(horizontal = 6.dp, vertical = 1.dp)
                             ) {
                                 Text(
-                                    text = "You can only delete your own messages",
+                                    text = stringResource(com.freetime.app.R.string.chat_only_delete_own),
                                     color = Color(0xFF888888).copy(alpha = 0.7f),
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
                                 )
                                 WhatsAppMenuAction(
                                     icon = Icons.Default.Delete,
-                                    label = "Delete",
+                                    label = stringResource(com.freetime.app.R.string.chat_delete),
                                     iconTint = Color(0xFF666666),
                                     textColor = Color(0xFF888888)
                                 ) {
